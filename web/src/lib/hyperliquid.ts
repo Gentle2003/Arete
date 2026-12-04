@@ -27,16 +27,16 @@ export async function fetchCandles(coin: string, interval: Interval, bars = 300)
   return raw.map((c) => ({ time: Math.floor(c.t / 1000), open: +c.o, high: +c.h, low: +c.l, close: +c.c }));
 }
 
-export type DayStats = Record<string, { prevDayPx: number; dayNtlVlm: number }>;
+export type DayStats = Record<string, { prevDayPx: number; dayNtlVlm: number; markPx: number }>;
 
 export async function fetchDayStats(): Promise<DayStats> {
-  const [meta, ctxs] = await post<[{ universe: { name: string }[] }, { prevDayPx: string; dayNtlVlm: string }[]]>({
+  const [meta, ctxs] = await post<[{ universe: { name: string }[] }, { prevDayPx: string; dayNtlVlm: string; markPx: string }[]]>({
     type: "metaAndAssetCtxs",
   });
   const out: DayStats = {};
   meta.universe.forEach((u, i) => {
     const c = ctxs[i];
-    if (c) out[u.name] = { prevDayPx: +c.prevDayPx, dayNtlVlm: +c.dayNtlVlm };
+    if (c) out[u.name] = { prevDayPx: +c.prevDayPx, dayNtlVlm: +c.dayNtlVlm, markPx: +c.markPx };
   });
   return out;
 }

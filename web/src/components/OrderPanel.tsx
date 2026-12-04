@@ -72,14 +72,19 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
 
   return (
     <div className="panel order-panel">
-      <div className="side-tabs">
+      <div className="side-tabs three">
         <button className={isLong ? "long active" : ""} onClick={() => setIsLong(true)}>Long</button>
         <button className={!isLong ? "short active" : ""} onClick={() => setIsLong(false)}>Short</button>
+        <a href="#swap">Swap</a>
+      </div>
+      <div className="order-type">
+        <span className="active">Market</span>
+        <span className="muted" title="Limit and TP/SL orders are on the roadmap">Limit · TP/SL <span className="chip sm">soon</span></span>
       </div>
 
       <div className="field">
         <div className="field-head">
-          <span>Collateral</span>
+          <span>Pay</span>
           <button className="link" onClick={() => setAmount(String(Math.floor(balance * 100) / 100))}>
             Balance: {fmtNum(balance, 2)} USDC
           </button>
@@ -93,6 +98,18 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
             <button key={f} onClick={() => setAmount(String(Math.floor(balance * f * 100) / 100))}>{f * 100}%</button>
           ))}
         </div>
+      </div>
+
+      <div className="receive-box">
+        <div className="field-head">
+          <span>{isLong ? "Long" : "Short"}</span>
+          <span>Leverage: {lev}x</span>
+        </div>
+        <div className="receive-row">
+          <span className="receive-amt">{size ? fmtNum(size / exec, 6) : "0.0"}</span>
+          <span className="unit">{market.symbol}</span>
+        </div>
+        <div className="muted sm">{size ? fmtUsd(size) : "$0.00"}</div>
       </div>
 
       <div className="field">

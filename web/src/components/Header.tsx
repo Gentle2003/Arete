@@ -7,36 +7,46 @@ import { useDeployment, useNetworkStatus } from "../hooks/useProtocol";
 import { useToasts, useTx } from "../hooks/useTx";
 import { shortAddr } from "../lib/format";
 
-export type Page = "trade" | "swap" | "earn";
+export type Page = "home" | "trade" | "swap" | "earn" | "dashboard" | "leaderboard";
+
+const NAV: { page: Page; label: string }[] = [
+  { page: "trade", label: "Trade" },
+  { page: "swap", label: "Spot" },
+  { page: "earn", label: "Earn" },
+  { page: "dashboard", label: "Dashboard" },
+  { page: "leaderboard", label: "Leaderboard" },
+];
+
+export function Logo({ size = 30 }: { size?: number }) {
+  return <img className="logo-mark" src="/logo-512.png" width={size} height={size} alt="" />;
+}
 
 export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page) => void }) {
   return (
     <header className="header">
       <div className="header-left">
-        <a className="logo" href="#trade" onClick={() => onNavigate("trade")}>
-          <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
-            <defs>
-              <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#5EF2C6" />
-                <stop offset="1" stopColor="#6C8CFF" />
-              </linearGradient>
-            </defs>
-            <path d="M16 4 28 28h-5L16 13.5 9 28H4z" fill="url(#lg)" />
-          </svg>
-          <span>Arete</span>
+        <a className="logo" href="#home" onClick={() => onNavigate("home")}>
+          <Logo />
+          <span className="wordmark">ARETE</span>
         </a>
         <nav className="nav">
-          {(["trade", "swap", "earn"] as Page[]).map((p) => (
+          {NAV.map(({ page: p, label }) => (
             <a key={p} href={`#${p}`} className={page === p ? "active" : ""} onClick={() => onNavigate(p)}>
-              {p === "trade" ? "Perpetuals" : p === "swap" ? "Spot" : "Earn"}
+              {label}
             </a>
           ))}
         </nav>
       </div>
       <div className="header-right">
-        <NetworkPill />
-        <FaucetButton />
-        <ConnectButton />
+        {page === "home" ? (
+          <a className="btn primary sm" href="#trade" onClick={() => onNavigate("trade")}>Launch app</a>
+        ) : (
+          <>
+            <NetworkPill />
+            <FaucetButton />
+            <ConnectButton />
+          </>
+        )}
       </div>
     </header>
   );

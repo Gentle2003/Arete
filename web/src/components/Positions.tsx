@@ -8,20 +8,35 @@ import { useTx } from "../hooks/useTx";
 import { fmtNum, fmtPct, fmtPrice, fmtUsd, fromUnits, fromWad, safeParse } from "../lib/format";
 import { acceptablePrice } from "../lib/perp";
 import { TokenIcon } from "./MarketBar";
+import { TradeFeed } from "./TradeFeed";
+import { useTradeHistory } from "../hooks/useHistory";
 
 type PositionView = NonNullable<ReturnType<typeof usePositions>["data"]>[number];
 
 export function Positions({ onSelectMarket }: { onSelectMarket: (s: string) => void }) {
-  const { isConnected } = useAccount();
+  const { isConnected, address } = useAccount();
   const { data, isLoading } = usePositions();
+  const [tab, setTab] = useState<"positions" | "trades">("positions");
+  const { data: history } = useTradeHistory();
+  const myTrades = address ? (history ?? []).filter((e) => e.account.toLowerCase() === address.toLowerCase()).length : 0;
   const [editing, setEditing] = useState<PositionView | null>(null);
   const positions = data ?? [];
 
   return (
     <div className="panel positions">
-      <div className="panel-head">
-        <h3>Positions <span className="count">{positions.length}</span></h3>
+      <div className="panel-head tabs-head">
+        <div className="head-tabs">
+          <button className={tab === "positions" ? "active" : ""} onClick={() => setTab("positions")}>
+            Positions <span className="count">{positions.length}</span>
+          </button>
+          <button className={tab === "trades" ? "active" : ""} onClick={() => setTab("trades")}>
+            Trades <span className="count">{myTrades}</span>
+          </button>
+        </div>
       </div>
+      {tab === "trades" ? (
+        isConnected ? <TradeFeed bare account={address} /> : <div className="empty-block muted">Connect a wallet to see your trades</div>
+      ) : (
       <div className="table-wrap">
         <table>
           <thead>
@@ -71,6 +86,7 @@ export function Positions({ onSelectMarket }: { onSelectMarket: (s: string) => v
           </tbody>
         </table>
       </div>
+      )}
       {editing && <ManageModal position={editing} onClose={() => setEditing(null)} />}
     </div>
   );

@@ -26,11 +26,11 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#8B95A7", fontFamily: "Inter, system-ui, sans-serif" },
-      grid: { vertLines: { color: "rgba(255,255,255,0.04)" }, horzLines: { color: "rgba(255,255,255,0.04)" } },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#958D7C", fontFamily: "Inter, system-ui, sans-serif" },
+      grid: { vertLines: { color: "rgba(232,200,120,0.04)" }, horzLines: { color: "rgba(232,200,120,0.04)" } },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.08)" },
-      timeScale: { borderColor: "rgba(255,255,255,0.08)", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "rgba(232,200,120,0.10)" },
+      timeScale: { borderColor: "rgba(232,200,120,0.10)", timeVisible: true, secondsVisible: false },
     });
     series.current = c.addCandlestickSeries({
       upColor: "#2ED3A0", downColor: "#F2556B", borderVisible: false,
