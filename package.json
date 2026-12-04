@@ -1,0 +1,18 @@
+{
+  "name": "arete",
+  "private": true,
+  "description": "Arete \u2014 on-chain perpetual & spot DEX on Elysium Chain",
+  "scripts": {
+    "contracts:build": "cd contracts && forge build",
+    "contracts:test": "cd contracts && forge test",
+    "abis": "node scripts/export-abis.mjs",
+    "chain": "anvil --auto-impersonate --chain-id 31337 --port 8545",
+    "deploy:local": "pnpm --filter keeper snapshot && bash scripts/deploy.sh local",
+    "deploy:testnet": "pnpm --filter keeper snapshot && bash scripts/deploy.sh elysium_testnet",
+    "keeper:local": "pnpm --filter keeper start -- --network local",
+    "keeper:testnet": "pnpm --filter keeper start -- --network elysium-testnet",
+    "web": "pnpm --filter web dev",
+    "dev": "bash scripts/dev-local.sh"
+  },
+  "packageManager": "pnpm@11.13.1"
+}

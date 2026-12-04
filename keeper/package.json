@@ -1,0 +1,17 @@
+{
+  "name": "keeper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "snapshot": "tsx src/snapshot.ts"
+  },
+  "dependencies": {
+    "viem": "^2.48.8"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "@types/node": "^22.10.0"
+  }
+}

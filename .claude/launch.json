@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arete-local",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["scripts/dev-local.sh"],
+      "port": 5173
+    }
+  ]
+}
