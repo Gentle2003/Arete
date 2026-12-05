@@ -1,4 +1,4 @@
-// Public market data (candles, 24h stats) for charts. Settlement prices come from the on-chain oracle.
+// Public market data (candles, 24h stats) for charts. Settlement prices come from the onchain oracle.
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 
 export type Candle = { time: number; open: number; high: number; low: number; close: number };

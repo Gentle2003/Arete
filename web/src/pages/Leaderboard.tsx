@@ -21,7 +21,7 @@ export function Leaderboard() {
       <div className="page-head">
         <h1>Leaderboard</h1>
         <p className="muted">
-          Every trader on Arete, ranked from on-chain history. PnL is realised price PnL minus open and close fees;
+          Every trader on Arete, ranked from onchain history. PnL is realised price PnL minus open and close fees;
           liquidations count as the lost collateral.
         </p>
       </div>
@@ -62,8 +62,8 @@ export function Leaderboard() {
                     <td className={r.pnl >= 0 ? "pos" : "neg"}>{fmtUsd(r.pnl)}</td>
                     <td>{fmtCompactUsd(r.volume)}</td>
                     <td>{fmtNum(r.trades, 0)}</td>
-                    <td>{r.closes ? fmtPct(r.winRate, 0, false) : "—"}</td>
-                    <td>{r.liquidations || "—"}</td>
+                    <td>{r.closes ? fmtPct(r.winRate, 0, false) : "·"}</td>
+                    <td>{r.liquidations || "·"}</td>
                   </tr>
                 ))
               )}

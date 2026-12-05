@@ -66,11 +66,11 @@ export function Dashboard({ onSelectMarket }: { onSelectMarket: (s: string) => v
                 return (
                   <tr key={m.symbol}>
                     <td>
-                      <span className="mkt-cell"><TokenIcon symbol={m.symbol} size={20} /> {m.symbol}-USD</span>
+                      <span className="mkt-cell"><TokenIcon symbol={m.symbol} size={20} /> {m.symbol} / USD</span>
                       <div className="muted sm">{MARKET_META[m.symbol]?.name}</div>
                     </td>
                     <td>{fmtPrice(m.price, MARKET_META[m.symbol]?.priceDecimals)}</td>
-                    <td className={ch >= 0 ? "pos" : "neg"}>{Number.isNaN(ch) ? "—" : fmtPct(ch)}</td>
+                    <td className={ch >= 0 ? "pos" : "neg"}>{Number.isNaN(ch) ? "·" : fmtPct(ch)}</td>
                     <td>
                       <div className="sm">{fmtCompactUsd(m.longOi)} / {fmtCompactUsd(m.shortOi)}</div>
                       <div className="ls-bar"><span style={{ width: `${longPct}%` }} /></div>
@@ -103,7 +103,7 @@ export function Dashboard({ onSelectMarket }: { onSelectMarket: (s: string) => v
                   return (
                     <tr key={`${p.token0}-${p.token1}`}>
                       <td><span className="mkt-cell"><TokenIcon symbol={tok} size={20} /> {tok} / USDC</span></td>
-                      <td>{amt ? fmtPrice(usd / amt) : "—"}</td>
+                      <td>{amt ? fmtPrice(usd / amt) : "·"}</td>
                       <td>{fmtCompactUsd(usd * 2)}<div className="muted sm">{fmtNum(amt, 4)} {tok} + {fmtNum(usd, 0)} USDC</div></td>
                     </tr>
                   );

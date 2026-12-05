@@ -57,7 +57,7 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
       await run("Approve USDC", { address: dep.usdc, abi: erc20Abi, functionName: "approve", args: [dep.engine, maxUint256] });
       return;
     }
-    // Shave 0.01% so on-chain rounding never trips the leverage check.
+    // Shave 0.01% so onchain rounding never trips the leverage check.
     const sizeWad = toWadNumber(size * 0.9999);
     const ok = await run(`${isLong ? "Long" : "Short"} ${market.symbol} ${lev}x`, {
       address: dep.engine,
@@ -131,10 +131,10 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
       </div>
 
       <div className="summary">
-        <Row k="Position size" v={size ? `${fmtUsd(size)} · ${fmtNum(size / exec, 5)} ${market.symbol}` : "—"} />
+        <Row k="Position size" v={size ? `${fmtUsd(size)} · ${fmtNum(size / exec, 5)} ${market.symbol}` : "·"} />
         <Row k="Entry price" v={fmtPrice(exec, pd)} />
-        <Row k="Liquidation price" v={size ? fmtPrice(liq, pd) : "—"} cls="warn-text" />
-        <Row k={`Open fee (${market.openFeeBps / 100}%)`} v={size ? fmtUsd(openFee) : "—"} />
+        <Row k="Liquidation price" v={size ? fmtPrice(liq, pd) : "·"} cls="warn-text" />
+        <Row k={`Open fee (${market.openFeeBps / 100}%)`} v={size ? fmtUsd(openFee) : "·"} />
         <Row k="Spread" v={`${market.spreadBps / 100}%`} />
         <div className="row">
           <span className="muted">Slippage</span>
@@ -160,7 +160,7 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
         </button>
       )}
       <p className="fine">
-        Trades settle against the Arete liquidity pool at the on-chain oracle price. Leverage up to {maxLev}x; maintenance margin {market.mmBps / 100}%.
+        Trades settle against the Arete liquidity pool at the onchain oracle price. Leverage up to {maxLev}x; maintenance margin {market.mmBps / 100}%.
       </p>
     </div>
   );

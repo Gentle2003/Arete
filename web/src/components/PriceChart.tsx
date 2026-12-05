@@ -26,7 +26,7 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#958D7C", fontFamily: "Inter, system-ui, sans-serif" },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#958D7C", fontFamily: "IBM Plex Mono, ui-monospace, monospace" },
       grid: { vertLines: { color: "rgba(232,200,120,0.04)" }, horzLines: { color: "rgba(232,200,120,0.04)" } },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: "rgba(232,200,120,0.10)" },
@@ -62,7 +62,7 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
     return () => { cancelled = true; };
   }, [symbol, interval]);
 
-  // Stream the on-chain oracle price into the current candle.
+  // Stream the onchain oracle price into the current candle.
   useEffect(() => {
     if (!series.current || !livePrice) return;
     const step = INTERVAL_SECONDS[interval];
@@ -96,7 +96,7 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
           <button key={i} className={i === interval ? "active" : ""} onClick={() => setInterval_(i)}>{i}</button>
         ))}
         <span className="chart-note">
-          {status === "error" ? "History unavailable — showing live oracle price" : "History: Hyperliquid · Live: Arete oracle"}
+          {status === "error" ? "History unavailable, showing live oracle price" : "History: Hyperliquid · Live: Arete oracle"}
         </span>
       </div>
       <div className="chart" ref={el} />

@@ -9,8 +9,10 @@ import { Earn } from "./pages/Earn";
 import { Landing } from "./pages/Landing";
 import { Dashboard } from "./pages/Dashboard";
 import { Leaderboard } from "./pages/Leaderboard";
+import { Markets } from "./pages/Markets";
+import { Footer, StatusBar } from "./components/Footer";
 
-const PAGES: Page[] = ["home", "trade", "swap", "earn", "dashboard", "leaderboard"];
+const PAGES: Page[] = ["home", "trade", "markets", "swap", "earn", "dashboard", "leaderboard"];
 
 function readHash(): { page: Page; symbol: string } {
   const [p, s] = window.location.hash.replace("#", "").split("/");
@@ -44,6 +46,8 @@ export function App() {
       <main className={page === "home" ? "home-main" : ""}>
         {page === "home" ? (
           <Landing />
+        ) : page === "markets" ? (
+          <Markets />
         ) : !dep ? (
           <div className="notice">
             <h2>Arete isn't deployed on {chain?.name ?? "this network"} yet</h2>
@@ -64,10 +68,8 @@ export function App() {
           <Leaderboard />
         )}
       </main>
-      <footer className="footer">
-        <span>Arete · on-chain perps & spot on Elysium</span>
-        <span className="muted">Testnet software — unaudited. Trading with leverage can lose your entire collateral.</span>
-      </footer>
+      <Footer />
+      <StatusBar />
       <Toasts />
     </div>
   );

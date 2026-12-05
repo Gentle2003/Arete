@@ -127,7 +127,7 @@ export function Swap() {
           <div className="field-head">
             <span>You pay</span>
             <button className="link" onClick={() => from && setAmount(String(fromUnits(from.balance, from.decimals)))}>
-              Balance: {from ? fmtNum(fromUnits(from.balance, from.decimals), 6) : "—"}
+              Balance: {from ? fmtNum(fromUnits(from.balance, from.decimals), 6) : "·"}
             </button>
           </div>
           <div className="swap-row">
@@ -142,7 +142,7 @@ export function Swap() {
         <div className="swap-box">
           <div className="field-head">
             <span>You receive</span>
-            <span className="muted">Balance: {to ? fmtNum(fromUnits(to.balance, to.decimals), 6) : "—"}</span>
+            <span className="muted">Balance: {to ? fmtNum(fromUnits(to.balance, to.decimals), 6) : "·"}</span>
           </div>
           <div className="swap-row">
             <input readOnly placeholder="0" value={out ? fmtNum(outNum, 8) : ""} />
@@ -154,9 +154,9 @@ export function Swap() {
         <div className="summary">
           <div className="row"><span className="muted">Rate</span><span>1 {fromSym} = {fmtNum(poolRate || (oracleRate), 8)} {toSym}</span></div>
           <div className="row"><span className="muted">Oracle reference</span><span>{fmtNum(oracleRate, 8)} {toSym}</span></div>
-          <div className="row"><span className="muted">Price impact</span><span className={impact > 1 ? "neg" : ""}>{amountIn ? fmtPct(impact, 3, false) : "—"}</span></div>
-          <div className="row"><span className="muted">Minimum received</span><span>{out && to ? `${fmtNum(fromUnits(minOut, to.decimals), 8)} ${toSym}` : "—"}</span></div>
-          <div className="row"><span className="muted">Route</span><span>{path.map((a) => tokens.find((t) => t.address === a)?.symbol).join(" → ") || "—"}</span></div>
+          <div className="row"><span className="muted">Price impact</span><span className={impact > 1 ? "neg" : ""}>{amountIn ? fmtPct(impact, 3, false) : "·"}</span></div>
+          <div className="row"><span className="muted">Minimum received</span><span>{out && to ? `${fmtNum(fromUnits(minOut, to.decimals), 8)} ${toSym}` : "·"}</span></div>
+          <div className="row"><span className="muted">Route</span><span>{path.map((a) => tokens.find((t) => t.address === a)?.symbol).join(" → ") || "·"}</span></div>
           <div className="row"><span className="muted">LP fee</span><span>0.30% per hop</span></div>
         </div>
 

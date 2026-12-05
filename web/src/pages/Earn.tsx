@@ -87,7 +87,7 @@ export function Earn() {
           </div>
         </div>
         <div className="summary">
-          <div className="row"><span className="muted">You receive (est.)</span><span>{num ? `${fmtNum(estOut, 4)} ${mode === "deposit" ? "ALP" : "USDC"}` : "—"}</span></div>
+          <div className="row"><span className="muted">You receive (est.)</span><span>{num ? `${fmtNum(estOut, 4)} ${mode === "deposit" ? "ALP" : "USDC"}` : "·"}</span></div>
           <div className="row"><span className="muted">{mode === "deposit" ? "Mint" : "Redeem"} fee</span><span>{(mode === "deposit" ? v.mintFeeBps : v.redeemFeeBps) / 100}%</span></div>
           <div className="row"><span className="muted">Your position</span><span>{fmtNum(userAlp, 4)} ALP · {fmtUsd(userAlp * v.sharePrice)}</span></div>
         </div>

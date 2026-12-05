@@ -45,7 +45,7 @@ export function MarketBar({ markets, selected, onSelect }: {
         <button className="market-picker" onClick={() => setOpen(!open)}>
           <TokenIcon symbol={selected.symbol} size={28} />
           <div>
-            <div className="mp-symbol">{selected.symbol}-USD <span className="chip">{selected.maxLeverage}x</span></div>
+            <div className="mp-symbol">{selected.symbol} / USD <span className="chip">{selected.maxLeverage}x</span></div>
             <div className="muted sm">{meta?.name} Perpetual</div>
           </div>
           <span className="caret">▾</span>
@@ -58,9 +58,9 @@ export function MarketBar({ markets, selected, onSelect }: {
               const c = change(m);
               return (
                 <button key={m.symbol} className="mm-row" onClick={() => { onSelect(m.symbol); setOpen(false); setQ(""); }}>
-                  <span className="mm-name"><TokenIcon symbol={m.symbol} size={18} /> {m.symbol}-USD <span className="chip sm">{m.maxLeverage}x</span></span>
+                  <span className="mm-name"><TokenIcon symbol={m.symbol} size={18} /> {m.symbol} / USD <span className="chip sm">{m.maxLeverage}x</span></span>
                   <span>{fmtPrice(m.price, MARKET_META[m.symbol]?.priceDecimals)}</span>
-                  <span className={c >= 0 ? "pos" : "neg"}>{Number.isNaN(c) ? "—" : fmtPct(c)}</span>
+                  <span className={c >= 0 ? "pos" : "neg"}>{Number.isNaN(c) ? "·" : fmtPct(c)}</span>
                 </button>
               );
             })}
@@ -72,8 +72,8 @@ export function MarketBar({ markets, selected, onSelect }: {
         <div className={`big ${ch >= 0 ? "pos" : "neg"}`}>{fmtPrice(selected.price, meta?.priceDecimals)}</div>
         <div className="muted sm">Oracle price {selected.stale && <span className="neg">· stale</span>}</div>
       </div>
-      <Stat label="24h change" value={Number.isNaN(ch) ? "—" : fmtPct(ch)} cls={ch >= 0 ? "pos" : "neg"} />
-      <Stat label="24h volume (ref.)" value={day?.[selected.symbol] ? fmtCompactUsd(day[selected.symbol].dayNtlVlm) : "—"} />
+      <Stat label="24h change" value={Number.isNaN(ch) ? "·" : fmtPct(ch)} cls={ch >= 0 ? "pos" : "neg"} />
+      <Stat label="24h volume (ref.)" value={day?.[selected.symbol] ? fmtCompactUsd(day[selected.symbol].dayNtlVlm) : "·"} />
       <Stat label="Open interest L / S" value={`${fmtCompactUsd(selected.longOi)} / ${fmtCompactUsd(selected.shortOi)}`} />
       <Stat label="Funding / 1h" value={fmtPct(fundingHr, 4)} cls={fundingHr > 0 ? "neg" : fundingHr < 0 ? "pos" : ""} title="Positive: longs pay shorts" />
       <Stat label="Borrow / 1h" value={fmtPct(borrowHr, 4, false)} />

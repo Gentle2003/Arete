@@ -10,7 +10,7 @@ export const hasLocalDeployment = import.meta.env.DEV && Boolean(deployments[loc
 
 /**
  * Local-only "dev wallet": a random address that anvil (run with --auto-impersonate) signs for.
- * No private key is used or stored — it only works against a local anvil node.
+ * No private key is used or stored, it only works against a local anvil node.
  */
 function devAddress(): Address {
   const k = "arete.devWallet";

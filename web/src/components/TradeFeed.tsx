@@ -61,7 +61,7 @@ export function TradeFeed({ title, account, limit = 50, bare = false }: {
                 <td>{fmtUsd(e.sizeUsd)}</td>
                 <td>{fmtPrice(e.price, MARKET_META[e.symbol]?.priceDecimals)}</td>
                 <td className={e.pnlUsd > 0 ? "pos" : e.pnlUsd < 0 ? "neg" : "muted"}>
-                  {e.action === "increase" ? "—" : fmtUsd(e.pnlUsd)}
+                  {e.action === "increase" ? "·" : fmtUsd(e.pnlUsd)}
                 </td>
                 {!account && <td className="muted sm">{shortAddr(e.account)}</td>}
               </tr>

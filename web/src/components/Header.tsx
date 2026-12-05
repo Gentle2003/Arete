@@ -7,10 +7,11 @@ import { useDeployment, useNetworkStatus } from "../hooks/useProtocol";
 import { useToasts, useTx } from "../hooks/useTx";
 import { shortAddr } from "../lib/format";
 
-export type Page = "home" | "trade" | "swap" | "earn" | "dashboard" | "leaderboard";
+export type Page = "home" | "trade" | "markets" | "swap" | "earn" | "dashboard" | "leaderboard";
 
 const NAV: { page: Page; label: string }[] = [
   { page: "trade", label: "Trade" },
+  { page: "markets", label: "Markets" },
   { page: "swap", label: "Spot" },
   { page: "earn", label: "Earn" },
   { page: "dashboard", label: "Dashboard" },
@@ -18,8 +19,10 @@ const NAV: { page: Page; label: string }[] = [
 ];
 
 export function Logo({ size = 30 }: { size?: number }) {
-  return <img className="logo-mark" src="/logo-512.png" width={size} height={size} alt="" />;
+  return <img className="logo-mark" src="/arete-mark.png" height={size} alt="" />;
 }
+
+export const X_URL = "https://x.com/areteonely";
 
 export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page) => void }) {
   return (
@@ -27,7 +30,10 @@ export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page)
       <div className="header-left">
         <a className="logo" href="#home" onClick={() => onNavigate("home")}>
           <Logo />
-          <span className="wordmark">ARETE</span>
+          <span className="brand-text">
+            <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
+            <span className="brand-greek">ΑΡΕΤΗ · TERMINAL</span>
+          </span>
         </a>
         <nav className="nav">
           {NAV.map(({ page: p, label }) => (
@@ -38,6 +44,7 @@ export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page)
         </nav>
       </div>
       <div className="header-right">
+        <a className="x-link" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X">𝕏</a>
         {page === "home" ? (
           <a className="btn primary sm" href="#trade" onClick={() => onNavigate("trade")}>Launch app</a>
         ) : (
