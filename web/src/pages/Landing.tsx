@@ -217,7 +217,6 @@ export function SectionLabel({ n, children }: { n: string; children: ReactNode }
   return (
     <div className="section-label">
       <span className="sl-n">{n}</span>
-      <span className="gold-line" />
       {children}
     </div>
   );

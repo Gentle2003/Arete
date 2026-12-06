@@ -325,7 +325,6 @@ tr.me td { background: rgba(217, 180, 90, 0.05); }
 
 .section-label { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; color: var(--gold); margin-bottom: 14px; }
 .sl-n { font-family: var(--font-ui); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-2); color: var(--gold-hi); font-size: 11px; letter-spacing: 0; }
-.gold-line { width: 28px; height: 1px; background: var(--gold); }
 
 .status-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: 26px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--muted); background: rgba(5, 5, 5, 0.94); border-top: 1px solid var(--line-2); backdrop-filter: blur(8px); }
 .sb-dot { width: 6px; height: 6px; border-radius: 50%; }
