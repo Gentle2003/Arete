@@ -49,7 +49,7 @@ export function TradeFeed({ title, account, limit = 50, bare = false }: {
             rows.map((e) => (
               <tr key={e.id}>
                 <td className="muted sm">
-                  {explorer ? <a href={`${explorer}/tx/${e.hash}`} target="_blank" rel="noreferrer">{timeAgo(e.time) || `#${e.block}`} ↗</a> : timeAgo(e.time) || `#${e.block}`}
+                  {explorer ? <a href={`${explorer}/tx/${e.hash}`} target="_blank" rel="noreferrer">{timeAgo(e.time) || `#${e.block}`}</a> : timeAgo(e.time) || `#${e.block}`}
                 </td>
                 <td>
                   <span className="mkt-cell">

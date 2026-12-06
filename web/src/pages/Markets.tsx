@@ -102,7 +102,7 @@ export function Markets() {
                 <td className="num muted">{Number.isNaN(r.volume) ? "·" : fmtCompactUsd(r.volume)}</td>
                 <td><span className="chip">Up to {r.maxLeverage}x</span></td>
                 <td className="num">{fmtCompactUsd(r.oi)}</td>
-                <td className="right"><a className="text-link" href={`#trade/${r.symbol}`}>Trade ↗</a></td>
+                <td className="right"><a className="text-link" href={`#trade/${r.symbol}`}>Trade</a></td>
               </tr>
             ))}
           </tbody>

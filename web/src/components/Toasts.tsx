@@ -16,7 +16,7 @@ export function Toasts() {
           {t.body && <div className="toast-body">{t.body}</div>}
           {t.hash && explorer && (
             <a className="toast-link" href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-              View transaction ↗
+              View transaction
             </a>
           )}
         </div>

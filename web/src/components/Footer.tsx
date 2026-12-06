@@ -24,7 +24,7 @@ export function Footer() {
           <a href="#swap">Spot</a>
           <a href="#earn">Liquidity</a>
           <a href="#dashboard">Dashboard</a>
-          <a href={X_URL} target="_blank" rel="noopener noreferrer">Follow on X ↗</a>
+          <a href={X_URL} target="_blank" rel="noopener noreferrer">Follow on X</a>
         </nav>
       </div>
       <div className="container footer-bottom">

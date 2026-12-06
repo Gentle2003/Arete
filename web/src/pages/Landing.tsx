@@ -50,8 +50,8 @@ export function Landing() {
             settled onchain on Elysium.
           </p>
           <div className="hero-cta">
-            <a className="btn primary lg" href="#trade">Start trading <span aria-hidden>↗</span></a>
-            <a className="btn ghost lg" href="#earn">Explore liquidity <span aria-hidden>→</span></a>
+            <a className="btn primary lg" href="#trade">Start trading</a>
+            <a className="btn ghost lg" href="#earn">Explore liquidity</a>
           </div>
           <div className="hero-proof">
             <div><strong>100<span>x</span></strong><small>Maximum leverage</small></div>
@@ -77,7 +77,7 @@ export function Landing() {
             <SectionLabel n="Α">THE OPPORTUNITY</SectionLabel>
             <h2>Find your next move.</h2>
           </div>
-          <a className="text-link" href="#markets">Explore all markets ↗</a>
+          <a className="text-link" href="#markets">Explore all markets</a>
         </div>
         <div className="seg">
           {(["Popular", "Gainers"] as const).map((t) => (
@@ -101,7 +101,7 @@ export function Landing() {
                   <td className={`num ${r.change >= 0 ? "pos" : "neg"}`}>{Number.isNaN(r.change) ? "·" : fmtPct(r.change)}</td>
                   <td className="spark-col"><Sparkline symbol={r.symbol} /></td>
                   <td><span className="chip">Up to {r.maxLeverage}x</span></td>
-                  <td className="right"><a className="text-link" href={`#trade/${r.symbol}`}>Trade ↗</a></td>
+                  <td className="right"><a className="text-link" href={`#trade/${r.symbol}`}>Trade</a></td>
                 </tr>
               ))}
             </tbody>
@@ -154,7 +154,7 @@ export function Landing() {
               <div><small>ALP price</small><b>${fmtNum(vault.sharePrice, 4, 4)}</b></div>
             </div>
           )}
-          <a className="btn primary lg" href="#earn">Explore liquidity ↗</a>
+          <a className="btn primary lg" href="#earn">Explore liquidity</a>
           <span className="muted xs">Providing liquidity involves risk. Returns are not guaranteed.</span>
         </div>
       </section>
@@ -237,7 +237,7 @@ function Feature({ n, tag, title, href, cta, children }: { n: string; tag: strin
       <div className="feature-index"><span className="feature-n">{n}</span> / {tag}</div>
       <h3>{title}</h3>
       <p className="muted">{children}</p>
-      <a className="text-link" href={href}>{cta} ↗</a>
+      <a className="text-link" href={href}>{cta}</a>
     </article>
   );
 }

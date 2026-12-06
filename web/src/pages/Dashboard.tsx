@@ -90,7 +90,7 @@ export function Dashboard({ onSelectMarket }: { onSelectMarket: (s: string) => v
 
       <div className="two-col">
         <div className="panel">
-          <div className="panel-head"><h3>Spot pools <span className="count">{pools?.length ?? 0}</span></h3><a className="link" href="#swap">Swap →</a></div>
+          <div className="panel-head"><h3>Spot pools <span className="count">{pools?.length ?? 0}</span></h3><a className="link" href="#swap">Swap</a></div>
           <div className="table-wrap">
             <table>
               <thead><tr><th>Pool</th><th>Price</th><th>Liquidity</th></tr></thead>
