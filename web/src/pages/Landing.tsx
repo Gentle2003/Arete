@@ -8,7 +8,7 @@ import { TokenIcon } from "../components/MarketBar";
 import { Sparkline } from "../components/Sparkline";
 import { Hero3D } from "../components/landing/Hero3D";
 
-const HERO_PHRASES = ["with 100x leverage", "BTC, ETH and SOL", "spot and perpetuals", "12 crypto markets"];
+const HERO_PHRASES = ["with 100x leverage", "onchain on Elysium", "BTC, ETH and SOL", "spot and perpetuals", "12 crypto markets"];
 
 /** One line of the hero headline that slides to the next phrase every few seconds. */
 function RotatingPhrase({ phrases }: { phrases: string[] }) {
