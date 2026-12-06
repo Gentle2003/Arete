@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { MARKET_META } from "../config/markets";
 import { summarize, useTradeHistory } from "../hooks/useHistory";
 import { useMarketRows, type MarketRow } from "../hooks/useMarketRows";
@@ -7,6 +7,25 @@ import { fmtCompactUsd, fmtNum, fmtPct, fmtPrice } from "../lib/format";
 import { TokenIcon } from "../components/MarketBar";
 import { Sparkline } from "../components/Sparkline";
 import { Hero3D } from "../components/landing/Hero3D";
+
+const HERO_PHRASES = ["with 100x leverage", "BTC, ETH and SOL", "spot and perpetuals", "12 crypto markets"];
+
+/** One line of the hero headline that slides to the next phrase every few seconds. */
+function RotatingPhrase({ phrases }: { phrases: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => (n + 1) % phrases.length), 2600);
+    return () => clearInterval(t);
+  }, [phrases.length]);
+  return (
+    <span className="rot" aria-live="polite">
+      {phrases.map((p, n) => (
+        <span key={p} className={`rot-item ${n === i ? "on" : n === (i - 1 + phrases.length) % phrases.length ? "out" : ""}`}
+          aria-hidden={n !== i}>{p}</span>
+      ))}
+    </span>
+  );
+}
 
 const FAQ: [string, string][] = [
   ["What is Arete?",
@@ -38,38 +57,29 @@ export function Landing() {
   return (
     <div className="landing">
       <section className="hero container">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="tiny-diamond" />DECENTRALIZED · UNCOMPROMISING</div>
-          <h1>
-            The markets.
-            <br />
-            <span className="gold-text">On your terms.</span>
-          </h1>
-          <p className="lead">
-            Spot and perpetual trading, straight from your wallet. BTC, ETH, SOL, HYPE and more with up to 100x leverage,
-            settled onchain on Elysium.
-          </p>
-          <div className="hero-cta">
+        <Hero3D />
+        <h1 className="hero-title">
+          Trade <RotatingPhrase phrases={HERO_PHRASES} />
+          <br />
+          from your wallet
+        </h1>
+        <div className="hero-bottom">
+          <div className="hero-action">
             <a className="btn primary lg" href="#trade">Start trading</a>
-            <a className="btn ghost lg" href="#earn">Explore liquidity</a>
+            <p className="hero-sub">
+              Onchain spot and perpetual exchange on Elysium. Self custody, shared USDC liquidity and low fees.
+            </p>
           </div>
-          <div className="hero-proof">
-            <div><strong>100<span>x</span></strong><small>Maximum leverage</small></div>
-            <div><strong>Spot <span>+</span> Perps</strong><small>One terminal</small></div>
-            <div><strong>Elysium</strong><small>Settled onchain</small></div>
+          <div className="hero-stats">
+            <HeroStat label="Traders" value={live ? fmtNum(totals.users, 0) : "·"} />
+            <HeroStat label="Open interest" value={live ? fmtCompactUsd(oi) : "·"} />
+            <HeroStat label="Total volume" value={live ? fmtCompactUsd(totals.volume) : "·"} />
+            <HeroStat label="Liquidity pool" value={live ? fmtCompactUsd(vault.aum) : "·"} />
           </div>
         </div>
-        <Hero3D />
       </section>
 
       <CoinTicker rows={rows} />
-
-      <section className="stats-strip container">
-        <HeroStat label="Total trading volume" value={live ? fmtCompactUsd(totals.volume) : "·"} />
-        <HeroStat label="Open interest" value={live ? fmtCompactUsd(oi) : "·"} />
-        <HeroStat label="Liquidity pool" value={live ? fmtCompactUsd(vault.aum) : "·"} />
-        <HeroStat label="Traders" value={live ? fmtNum(totals.users, 0) : "·"} />
-      </section>
 
       <section className="container section" id="markets-preview">
         <div className="section-top">
