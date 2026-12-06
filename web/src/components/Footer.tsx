@@ -9,7 +9,7 @@ export function Footer() {
       <div className="meander" aria-hidden="true" />
       <div className="container footer-top">
         <div>
-          <a className="logo" href="#home">
+          <a className="logo" href="/">
             <Logo size={34} />
             <span className="brand-text">
               <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
@@ -19,11 +19,11 @@ export function Footer() {
           <p className="muted">The markets. On your terms.</p>
         </div>
         <nav className="footer-nav" aria-label="Footer">
-          <a href="#trade">Trade</a>
-          <a href="#markets">Markets</a>
-          <a href="#swap">Spot</a>
-          <a href="#earn">Liquidity</a>
-          <a href="#dashboard">Dashboard</a>
+          <a href="/trade">Trade</a>
+          <a href="/markets">Markets</a>
+          <a href="/swap">Spot</a>
+          <a href="/earn">Liquidity</a>
+          <a href="/dashboard">Dashboard</a>
           <a href={X_URL} target="_blank" rel="noopener noreferrer">Follow on X</a>
         </nav>
       </div>

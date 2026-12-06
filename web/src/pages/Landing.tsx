@@ -65,7 +65,7 @@ export function Landing() {
         </h1>
         <div className="hero-bottom">
           <div className="hero-action">
-            <a className="btn primary lg" href="#trade">Start trading</a>
+            <a className="btn primary lg" href="/trade">Start trading</a>
             <p className="hero-sub">
               Onchain spot and perpetual exchange on Elysium. Self custody, shared USDC liquidity and low fees.
             </p>
@@ -87,7 +87,7 @@ export function Landing() {
             <SectionLabel n="Α">THE OPPORTUNITY</SectionLabel>
             <h2>Find your next move.</h2>
           </div>
-          <a className="text-link" href="#markets">Explore all markets</a>
+          <a className="text-link" href="/markets">Explore all markets</a>
         </div>
         <div className="seg">
           {(["Popular", "Gainers"] as const).map((t) => (
@@ -111,7 +111,7 @@ export function Landing() {
                   <td className={`num ${r.change >= 0 ? "pos" : "neg"}`}>{Number.isNaN(r.change) ? "·" : fmtPct(r.change)}</td>
                   <td className="spark-col"><Sparkline symbol={r.symbol} /></td>
                   <td><span className="chip">Up to {r.maxLeverage}x</span></td>
-                  <td className="right"><a className="text-link" href={`#trade/${r.symbol}`}>Trade</a></td>
+                  <td className="right"><a className="text-link" href={`/trade/${r.symbol}`}>Trade</a></td>
                 </tr>
               ))}
             </tbody>
@@ -127,13 +127,13 @@ export function Landing() {
             <p className="muted">A trading terminal built around you. Not the other way around.</p>
           </div>
           <div className="feature-grid">
-            <Feature n="Ι" tag="CONTROL" title={<>Your wallet.<br />Your keys.</>} href="#trade" cta="Explore trading">
+            <Feature n="Ι" tag="CONTROL" title={<>Your wallet.<br />Your keys.</>} href="/trade" cta="Explore trading">
               Trade directly from your own wallet. Collateral sits in open smart contracts, never on an exchange's books.
             </Feature>
-            <Feature n="ΙΙ" tag="FLEXIBILITY" title={<>One platform.<br />Every perspective.</>} href="#markets" cta="Find your market">
+            <Feature n="ΙΙ" tag="FLEXIBILITY" title={<>One platform.<br />Every perspective.</>} href="/markets" cta="Find your market">
               Go spot. Go long. Go short. Twelve perpetual markets with up to 100x leverage and isolated margin.
             </Feature>
-            <Feature n="ΙΙΙ" tag="PARTICIPATION" title={<>Put your USDC<br />to work.</>} href="#earn" cta="Explore the pool">
+            <Feature n="ΙΙΙ" tag="PARTICIPATION" title={<>Put your USDC<br />to work.</>} href="/earn" cta="Explore the pool">
               Provide liquidity to the pool behind every trade and earn a share of open, close, borrow and funding fees.
             </Feature>
           </div>
@@ -164,7 +164,7 @@ export function Landing() {
               <div><small>ALP price</small><b>${fmtNum(vault.sharePrice, 4, 4)}</b></div>
             </div>
           )}
-          <a className="btn primary lg" href="#earn">Explore liquidity</a>
+          <a className="btn primary lg" href="/earn">Explore liquidity</a>
           <span className="muted xs">Providing liquidity involves risk. Returns are not guaranteed.</span>
         </div>
       </section>
@@ -194,7 +194,7 @@ export function Landing() {
           <h2>Make your move.</h2>
           <p className="muted">A new standard of onchain trading.</p>
         </div>
-        <a className="closing-arrow" href="#trade" aria-label="Open the trading terminal">↗</a>
+        <a className="closing-arrow" href="/trade" aria-label="Open the trading terminal">↗</a>
       </section>
     </div>
   );
@@ -203,7 +203,7 @@ export function Landing() {
 /** Endless, seamless horizontal scroll of every listed coin. */
 export function CoinTicker({ rows }: { rows: MarketRow[] }) {
   const items = rows.map((r) => (
-    <a key={r.symbol} className="tick" href={`#trade/${r.symbol}`}>
+    <a key={r.symbol} className="tick" href={`/trade/${r.symbol}`}>
       <TokenIcon symbol={r.symbol} size={22} />
       <b>{r.symbol}</b>
       <span className="muted">/ USD</span>

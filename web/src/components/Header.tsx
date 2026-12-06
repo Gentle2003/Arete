@@ -6,6 +6,7 @@ import { localChain } from "../config/chains";
 import { useDeployment, useNetworkStatus } from "../hooks/useProtocol";
 import { useToasts, useTx } from "../hooks/useTx";
 import { shortAddr } from "../lib/format";
+import { pathFor } from "../lib/router";
 
 export type Page = "home" | "trade" | "markets" | "swap" | "earn" | "dashboard" | "leaderboard";
 
@@ -24,11 +25,11 @@ export function Logo({ size = 30 }: { size?: number }) {
 
 export const X_URL = "https://x.com/areteonely";
 
-export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page) => void }) {
+export function Header({ page }: { page: Page }) {
   return (
     <header className="header">
       <div className="header-left">
-        <a className="logo" href="#home" onClick={() => onNavigate("home")}>
+        <a className="logo" href="/">
           <Logo />
           <span className="brand-text">
             <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
@@ -37,7 +38,7 @@ export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page)
         </a>
         <nav className="nav">
           {NAV.map(({ page: p, label }) => (
-            <a key={p} href={`#${p}`} className={page === p ? "active" : ""} onClick={() => onNavigate(p)}>
+            <a key={p} href={pathFor(p)} className={page === p ? "active" : ""}>
               {label}
             </a>
           ))}
@@ -46,7 +47,7 @@ export function Header({ page, onNavigate }: { page: Page; onNavigate: (p: Page)
       <div className="header-right">
         <a className="x-link" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X">𝕏</a>
         {page === "home" ? (
-          <a className="btn primary sm" href="#trade" onClick={() => onNavigate("trade")}>Launch app</a>
+          <a className="btn primary sm" href="/trade">Launch app</a>
         ) : (
           <>
             <NetworkPill />

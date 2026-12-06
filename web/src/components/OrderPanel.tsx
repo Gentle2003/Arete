@@ -75,7 +75,7 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
       <div className="side-tabs three">
         <button className={isLong ? "long active" : ""} onClick={() => setIsLong(true)}>Long</button>
         <button className={!isLong ? "short active" : ""} onClick={() => setIsLong(false)}>Short</button>
-        <a href="#swap">Swap</a>
+        <a href="/swap">Swap</a>
       </div>
       <div className="order-type">
         <span className="active">Market</span>
