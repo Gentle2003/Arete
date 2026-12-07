@@ -3,7 +3,7 @@ import { useChainId, useChains } from "wagmi";
 import { MARKET_META } from "../config/markets";
 import { useTradeHistory, type TradeEvent } from "../hooks/useHistory";
 import { fmtPrice, fmtUsd, shortAddr } from "../lib/format";
-import { TokenIcon } from "./MarketBar";
+import { TokenIcon } from "./TokenIcon";
 
 export function actionLabel(e: TradeEvent) {
   if (e.action === "liquidate") return "Liquidated";
@@ -33,37 +33,37 @@ export function TradeFeed({ title, account, limit = 50, bare = false }: {
 
   const table = (
     <div className="table-wrap">
-      <table>
+      <table className="table">
         <thead>
           <tr>
-            <th>Time</th><th>Market</th><th>Action</th><th>Size</th><th>Price</th>
-            <th>PnL</th>{!account && <th>Trader</th>}
+            <th>Time</th><th>Market</th><th>Action</th><th className="r">Size</th><th className="r">Price</th>
+            <th className="r">PnL</th>{!account && <th className="r">Trader</th>}
           </tr>
         </thead>
         <tbody>
           {isLoading ? (
-            <tr><td colSpan={7} className="empty">Loading…</td></tr>
+            <tr><td colSpan={7} className="empty-cell"><div>Loading trades</div></td></tr>
           ) : rows.length === 0 ? (
-            <tr><td colSpan={7} className="empty">No trades yet</td></tr>
+            <tr><td colSpan={7} className="empty-cell"><div>No trades yet</div></td></tr>
           ) : (
             rows.map((e) => (
               <tr key={e.id}>
-                <td className="muted sm">
-                  {explorer ? <a href={`${explorer}/tx/${e.hash}`} target="_blank" rel="noreferrer">{timeAgo(e.time) || `#${e.block}`}</a> : timeAgo(e.time) || `#${e.block}`}
+                <td className="muted num">
+                  {explorer ? <a href={`${explorer}/tx/${e.hash}`} target="_blank" rel="noopener noreferrer">{timeAgo(e.time) || `#${e.block}`}</a> : timeAgo(e.time) || `#${e.block}`}
                 </td>
                 <td>
-                  <span className="mkt-cell">
-                    <TokenIcon symbol={e.symbol} size={18} /> {e.symbol}
+                  <span className="mkt">
+                    <TokenIcon symbol={e.symbol} size={20} /> <b>{e.symbol}</b>
                     <span className={`side-chip ${e.isLong ? "long" : "short"}`}>{e.isLong ? "Long" : "Short"}</span>
                   </span>
                 </td>
                 <td className={e.action === "liquidate" ? "neg" : ""}>{actionLabel(e)}</td>
-                <td>{fmtUsd(e.sizeUsd)}</td>
-                <td>{fmtPrice(e.price, MARKET_META[e.symbol]?.priceDecimals)}</td>
-                <td className={e.pnlUsd > 0 ? "pos" : e.pnlUsd < 0 ? "neg" : "muted"}>
+                <td className="r num">{fmtUsd(e.sizeUsd)}</td>
+                <td className="r num">{fmtPrice(e.price, MARKET_META[e.symbol]?.priceDecimals)}</td>
+                <td className={`r num ${e.pnlUsd > 0 ? "pos" : e.pnlUsd < 0 ? "neg" : "muted"}`}>
                   {e.action === "increase" ? "·" : fmtUsd(e.pnlUsd)}
                 </td>
-                {!account && <td className="muted sm">{shortAddr(e.account)}</td>}
+                {!account && <td className="r num muted">{shortAddr(e.account)}</td>}
               </tr>
             ))
           )}
@@ -75,7 +75,7 @@ export function TradeFeed({ title, account, limit = 50, bare = false }: {
   if (bare) return table;
   return (
     <div className="panel">
-      <div className="panel-head"><h3>{title}</h3></div>
+      <div className="panel-head"><h2 className="card-title">{title}</h2></div>
       {table}
     </div>
   );

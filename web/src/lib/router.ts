@@ -3,12 +3,16 @@ import type { Page } from "../components/Header";
 
 export const PAGES: Page[] = ["home", "trade", "markets", "swap", "earn", "dashboard", "leaderboard"];
 
+/** Paths people may guess or remember, mapped to the real page. */
+const ALIASES: Record<string, Page> = { spot: "swap", pool: "earn", liquidity: "earn", stats: "dashboard" };
+
 export type Route = { page: Page; symbol: string };
 
-/** "/" is home, "/trade/BTC" is the BTC market, unknown paths fall back to home. */
+/** "/" is home, "/trade/BTC" is the BTC market, anything else is the not found page. */
 function parse(path: string): Route {
-  const [p, s] = path.replace(/^\/+|\/+$/g, "").split("/");
-  const page: Page = PAGES.includes(p as Page) ? (p as Page) : "home";
+  const [raw, s] = path.replace(/^\/+|\/+$/g, "").split("/");
+  const p = (raw ?? "").toLowerCase();
+  const page: Page = !p ? "home" : PAGES.includes(p as Page) ? (p as Page) : ALIASES[p] ?? "notfound";
   return { page, symbol: (s || "BTC").toUpperCase() };
 }
 

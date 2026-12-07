@@ -2,25 +2,30 @@ import { useState } from "react";
 import { erc20Abi, maxUint256 } from "viem";
 import { useAccount } from "wagmi";
 import { liquidityVaultAbi } from "../config/abis";
-import { useDeployment, useMarkets, useNetworkStatus, useTokenState, useVaultStats } from "../hooks/useProtocol";
+import { summarize, useTradeHistory } from "../hooks/useHistory";
+import { useDeployment, useMarkets, useTokenState, useVaultStats } from "../hooks/useProtocol";
 import { useTx } from "../hooks/useTx";
 import { fmtCompactUsd, fmtNum, fmtPct, fmtUsd, fromUnits, fromWad, safeParse } from "../lib/format";
+import { PageHead, Stat } from "../components/Page";
+import { TokenIcon } from "../components/TokenIcon";
+import { ActionButton } from "../components/Wallet";
 
 export function Earn() {
   const dep = useDeployment();
   const { isConnected } = useAccount();
-  const { wrongNetwork } = useNetworkStatus();
   const v = useVaultStats();
   const { markets } = useMarkets();
+  const { data: events, isLoading: historyLoading } = useTradeHistory();
   const usdc = useTokenState(dep?.usdc, dep?.vault);
   const { run, busy } = useTx();
   const [mode, setMode] = useState<"deposit" | "withdraw">("deposit");
   const [amount, setAmount] = useState("");
 
   if (!dep) return null;
-  const utilization = v.poolBalance ? (v.reserved / v.poolBalance) * 100 : 0;
+  const utilisation = v.poolBalance ? (v.reserved / v.poolBalance) * 100 : 0;
   const userAlp = fromWad(v.userShares);
   const totalOi = markets.reduce((s, m) => s + m.longOi + m.shortOi, 0);
+  const fees = summarize(events ?? []).fees;
 
   const raw = mode === "deposit" ? safeParse(amount, 6) : safeParse(amount, 18);
   const num = mode === "deposit" ? fromUnits(raw, 6) : fromWad(raw);
@@ -31,8 +36,8 @@ export function Earn() {
 
   let error: string | null = null;
   if (!raw) error = "Enter an amount";
-  else if (mode === "deposit" && usdc.balance !== undefined && raw > usdc.balance) error = "Insufficient USDC";
-  else if (mode === "withdraw" && v.userShares !== undefined && raw > v.userShares) error = "Insufficient ALP";
+  else if (mode === "deposit" && usdc.balance !== undefined && raw > usdc.balance) error = "Not enough USDC";
+  else if (mode === "withdraw" && v.userShares !== undefined && raw > v.userShares) error = "Not enough ALP";
 
   const submit = async () => {
     if (needsApproval) {
@@ -42,7 +47,7 @@ export function Earn() {
     const minOut = mode === "deposit"
       ? safeParse((estOut * 0.995).toFixed(18), 18)
       : safeParse((estOut * 0.995).toFixed(6), 6);
-    const ok = await run(mode === "deposit" ? "Deposit to ALP" : "Withdraw from ALP", {
+    const ok = await run(mode === "deposit" ? "Deposit to the pool" : "Withdraw from the pool", {
       address: dep.vault,
       abi: liquidityVaultAbi,
       functionName: mode,
@@ -51,67 +56,86 @@ export function Earn() {
     if (ok) setAmount("");
   };
 
-  return (
-    <div className="earn-page">
-      <section className="earn-hero">
-        <h1>Arete Liquidity Pool <span className="chip">ALP</span></h1>
-        <p className="muted">
-          Provide USDC to the pool that backs every perpetual on Arete. LPs collect trading, borrow and funding fees and take
-          the other side of trader PnL.
-        </p>
-        <div className="stat-grid">
-          <Stat label="Total value locked" value={fmtCompactUsd(v.aum)} />
-          <Stat label="ALP price" value={fmtUsd(v.sharePrice, 4)} />
-          <Stat label="Utilisation" value={fmtPct(utilization, 1, false)} sub={`max ${v.maxUtilizationBps / 100}%`} />
-          <Stat label="Open interest" value={fmtCompactUsd(totalOi)} />
-          <Stat label="Traders' unrealised PnL" value={fmtUsd(v.traderPnl)} cls={v.traderPnl > 0 ? "neg" : "pos"} />
-          <Stat label="Available for new OI" value={fmtCompactUsd(v.availableToReserve)} />
-        </div>
-      </section>
+  const switchMode = (m: "deposit" | "withdraw") => { setMode(m); setAmount(""); };
 
-      <div className="panel earn-card">
-        <div className="tabs">
-          <button className={mode === "deposit" ? "active" : ""} onClick={() => { setMode("deposit"); setAmount(""); }}>Deposit</button>
-          <button className={mode === "withdraw" ? "active" : ""} onClick={() => { setMode("withdraw"); setAmount(""); }}>Withdraw</button>
-        </div>
-        <div className="field">
-          <div className="field-head">
-            <span>{mode === "deposit" ? "Deposit USDC" : "Redeem ALP"}</span>
-            <button className="link" onClick={() => setAmount(String(mode === "deposit" ? fromUnits(usdc.balance, 6) : userAlp))}>
-              Balance: {mode === "deposit" ? `${fmtNum(fromUnits(usdc.balance, 6), 2)} USDC` : `${fmtNum(userAlp, 4)} ALP`}
-            </button>
+  return (
+    <div className="page">
+      <PageHead
+        title="Earn"
+        sub="Provide USDC to the pool that backs every perpetual on Arete. You receive ALP, and the pool earns the fees traders pay."
+      />
+
+      <div className="earn-layout">
+        <div className="earn-main">
+          <div className="card pool-summary">
+            <div className="pool-card-head">
+              <TokenIcon symbol="USDC" size={36} />
+              <div><b>Arete Liquidity Pool</b><span className="muted small">ALP, backed by USDC</span></div>
+            </div>
+            <div className="stat-grid three">
+              <Stat label="Pool liquidity" value={fmtCompactUsd(v.aum)} />
+              <Stat label="ALP price" value={fmtUsd(v.sharePrice, 4)} />
+              <Stat label="Trading fees earned" value={historyLoading ? "Loading" : fmtCompactUsd(fees)} sub="All time, open and close fees" />
+              <Stat label="Utilisation" value={fmtPct(utilisation, 1, false)} sub={`Limit ${v.maxUtilizationBps / 100}%`} />
+              <Stat label="Open interest" value={fmtCompactUsd(totalOi)} />
+              <Stat label="Traders' unrealised PnL" value={fmtUsd(v.traderPnl)} cls={v.traderPnl > 0 ? "neg" : v.traderPnl < 0 ? "pos" : ""}
+                sub={v.traderPnl > 0 ? "Owed by the pool if closed now" : "Owed to the pool if closed now"} />
+            </div>
           </div>
-          <div className="input-row">
-            <input inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <span className="unit">{mode === "deposit" ? "USDC" : "ALP"}</span>
+
+          <div className="card explainer">
+            <h2 className="card-title">How the pool earns</h2>
+            <div className="explainer-grid">
+              <div>
+                <h3>Trading fees</h3>
+                <p>Every open and close fee, the hourly borrow fee on open positions and net funding are paid into the pool.</p>
+              </div>
+              <div>
+                <h3>Trader losses</h3>
+                <p>When a position closes at a loss or is liquidated, the pool keeps what the trader lost.</p>
+              </div>
+              <div>
+                <h3>The risk</h3>
+                <p>When traders profit, the pool pays them, so the ALP price can fall as well as rise. Returns are not guaranteed.</p>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="summary">
-          <div className="row"><span className="muted">You receive (est.)</span><span>{num ? `${fmtNum(estOut, 4)} ${mode === "deposit" ? "ALP" : "USDC"}` : "·"}</span></div>
-          <div className="row"><span className="muted">{mode === "deposit" ? "Mint" : "Redeem"} fee</span><span>{(mode === "deposit" ? v.mintFeeBps : v.redeemFeeBps) / 100}%</span></div>
-          <div className="row"><span className="muted">Your position</span><span>{fmtNum(userAlp, 4)} ALP · {fmtUsd(userAlp * v.sharePrice)}</span></div>
+
+        <div className="panel earn-card">
+          <div className="tabs" role="tablist">
+            <button role="tab" aria-selected={mode === "deposit"} className={mode === "deposit" ? "on" : ""} onClick={() => switchMode("deposit")}>Deposit</button>
+            <button role="tab" aria-selected={mode === "withdraw"} className={mode === "withdraw" ? "on" : ""} onClick={() => switchMode("withdraw")}>Withdraw</button>
+          </div>
+          <div className="field">
+            <div className="field-head">
+              <label htmlFor="earn-amount">{mode === "deposit" ? "Deposit USDC" : "Redeem ALP"}</label>
+              {isConnected && (
+                <button className="link" onClick={() => setAmount(String(mode === "deposit" ? fromUnits(usdc.balance, 6) : userAlp))}>
+                  Balance {mode === "deposit" ? `${fmtNum(fromUnits(usdc.balance, 6), 2)} USDC` : `${fmtNum(userAlp, 4)} ALP`}
+                </button>
+              )}
+            </div>
+            <div className="input">
+              <input id="earn-amount" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} />
+              <span className="unit">{mode === "deposit" ? "USDC" : "ALP"}</span>
+            </div>
+          </div>
+          <dl className="summary">
+            <div className="row"><dt>You receive (estimate)</dt><dd className="num">{num ? `${fmtNum(estOut, 4)} ${mode === "deposit" ? "ALP" : "USDC"}` : "·"}</dd></div>
+            <div className="row"><dt>{mode === "deposit" ? "Deposit" : "Withdrawal"} fee</dt><dd className="num">{(mode === "deposit" ? v.mintFeeBps : v.redeemFeeBps) / 100}%</dd></div>
+            {isConnected && <div className="row"><dt>Your position</dt><dd className="num">{fmtNum(userAlp, 4)} ALP <span className="muted">{fmtUsd(userAlp * v.sharePrice)}</span></dd></div>}
+          </dl>
+          <ActionButton
+            disabled={busy || (!needsApproval && !!error) || !raw}
+            onClick={submit}
+            label={busy ? "Confirming" : needsApproval ? "Approve USDC" : error ?? (mode === "deposit" ? "Deposit" : "Withdraw")}
+          />
+          <p className="fine">
+            Withdrawals are limited while open positions reserve more than {v.maxUtilizationBps / 100}% of the pool.
+          </p>
         </div>
-        {!isConnected ? (
-          <button className="btn primary block" disabled>Connect wallet</button>
-        ) : wrongNetwork ? (
-          <button className="btn warn block" disabled>Switch network</button>
-        ) : (
-          <button className="btn primary block" disabled={busy || (!needsApproval && !!error) || !raw} onClick={submit}>
-            {busy ? "Confirming…" : needsApproval ? "Approve USDC" : error ?? (mode === "deposit" ? "Deposit" : "Withdraw")}
-          </button>
-        )}
-        <p className="fine">Withdrawals are limited while open interest uses the pool's liquidity (utilisation cap {v.maxUtilizationBps / 100}%).</p>
       </div>
-    </div>
-  );
-}
-
-function Stat({ label, value, sub, cls = "" }: { label: string; value: string; sub?: string; cls?: string }) {
-  return (
-    <div className="stat">
-      <div className="muted sm">{label}</div>
-      <div className={`stat-value ${cls}`}>{value}</div>
-      {sub && <div className="muted xs">{sub}</div>}
     </div>
   );
 }

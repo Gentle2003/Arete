@@ -22,10 +22,12 @@ function devAddress(): Address {
   return a;
 }
 
-// Prefer the local chain when a local deployment exists (dev), otherwise Elysium testnet.
-const chains = hasLocalDeployment
-  ? ([localChain, elysiumTestnet] as const)
-  : ([elysiumTestnet, localChain] as const);
+// Production builds offer Elysium only. In `vite dev` the local chain is listed too, first when it has a deployment.
+const chains = !import.meta.env.DEV
+  ? ([elysiumTestnet] as const)
+  : hasLocalDeployment
+    ? ([localChain, elysiumTestnet] as const)
+    : ([elysiumTestnet, localChain] as const);
 
 export const config = createConfig({
   chains,

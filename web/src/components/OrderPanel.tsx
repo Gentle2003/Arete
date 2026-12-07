@@ -1,28 +1,44 @@
-import { useState } from "react";
-import { maxUint256 } from "viem";
+import { useEffect, useState } from "react";
+import { erc20Abi, maxUint256 } from "viem";
 import { useAccount } from "wagmi";
 import { perpEngineAbi } from "../config/abis";
 import { MARKET_META } from "../config/markets";
-import { erc20Abi } from "viem";
-import { useDeployment, useNetworkStatus, useTokenState, useVaultStats, type Market } from "../hooks/useProtocol";
+import { PROTOCOL } from "../config/specs";
+import { useDeployment, useTokenState, useVaultStats, type Market } from "../hooks/useProtocol";
 import { useTx } from "../hooks/useTx";
-import { fmtNum, fmtPrice, fmtUsd, fromUnits, safeParse, toWadNumber } from "../lib/format";
+import { fmtNum, fmtPrice, fmtUsd, fromUnits, ratePerSecToPctHour, safeParse, toWadNumber } from "../lib/format";
 import { acceptablePrice, estimateLiqPrice, execPrice, sizeForLeverage } from "../lib/perp";
+import { ActionButton } from "./Wallet";
 
-const MIN_COLLATERAL = 2;
+/** Order settings handed over from the landing page calculator (?side=long&collateral=100&leverage=10). */
+function initialOrder() {
+  const q = new URLSearchParams(window.location.search);
+  const collateral = Number(q.get("collateral"));
+  const leverage = Number(q.get("leverage"));
+  return {
+    isLong: q.get("side") !== "short",
+    amount: collateral > 0 ? String(collateral) : "",
+    leverage: leverage >= 1 ? Math.round(leverage) : 10,
+  };
+}
 
 export function OrderPanel({ market }: { market: Market | undefined }) {
   const dep = useDeployment();
   const { isConnected } = useAccount();
-  const { wrongNetwork } = useNetworkStatus();
   const usdc = useTokenState(dep?.usdc, dep?.engine);
   const vault = useVaultStats();
   const { run, busy } = useTx();
 
-  const [isLong, setIsLong] = useState(true);
-  const [amount, setAmount] = useState("");
-  const [leverage, setLeverage] = useState(10);
+  const [init] = useState(initialOrder);
+  const [isLong, setIsLong] = useState(init.isLong);
+  const [amount, setAmount] = useState(init.amount);
+  const [leverage, setLeverage] = useState(init.leverage);
   const [slippageBps, setSlippageBps] = useState(30);
+
+  // The settings are read once; keep the address bar clean afterwards.
+  useEffect(() => {
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   if (!market || !dep) return <div className="panel order-panel skeleton" />;
 
@@ -40,15 +56,16 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
   const balance = fromUnits(usdc.balance, 6);
   const sideOi = isLong ? market.longOi : market.shortOi;
   const pd = MARKET_META[market.symbol]?.priceDecimals;
+  const borrowHr = ratePerSecToPctHour(market.borrowRatePerSec);
 
   let error: string | null = null;
   if (!coll) error = "Enter collateral";
-  else if (coll > balance) error = "Insufficient USDC";
-  else if (coll - openFee < MIN_COLLATERAL) error = `Min. collateral $${MIN_COLLATERAL}`;
-  else if (market.stale) error = "Oracle price stale";
-  else if (!market.enabled) error = "Market paused";
+  else if (coll > balance) error = "Not enough USDC";
+  else if (coll - openFee < PROTOCOL.minCollateralUsd) error = `Minimum collateral is $${PROTOCOL.minCollateralUsd}`;
+  else if (market.stale) error = "Price is stale, try again shortly";
+  else if (!market.enabled) error = "Market is paused";
   else if (sideOi + size > market.maxOi) error = "Open interest cap reached";
-  else if (size > vault.availableToReserve) error = "Insufficient pool liquidity";
+  else if (size > vault.availableToReserve) error = "Not enough pool liquidity";
 
   const needsApproval = usdc.allowance !== undefined && usdc.allowance < collRaw;
 
@@ -69,108 +86,91 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
   };
 
   const marks = [1, 2, 5, 10, 25, 50, 100].filter((m) => m <= maxLev);
+  const setPart = (f: number) => setAmount(String(Math.floor(balance * f * 100) / 100));
 
   return (
     <div className="panel order-panel">
-      <div className="side-tabs three">
-        <button className={isLong ? "long active" : ""} onClick={() => setIsLong(true)}>Long</button>
-        <button className={!isLong ? "short active" : ""} onClick={() => setIsLong(false)}>Short</button>
-        <a href="/swap">Swap</a>
+      <div className="side-tabs" role="tablist" aria-label="Direction">
+        <button role="tab" aria-selected={isLong} className={isLong ? "long on" : ""} onClick={() => setIsLong(true)}>Long</button>
+        <button role="tab" aria-selected={!isLong} className={!isLong ? "short on" : ""} onClick={() => setIsLong(false)}>Short</button>
       </div>
+
       <div className="order-type">
-        <span className="active">Market</span>
-        <span className="muted" title="Limit and TP/SL orders are on the roadmap">Limit · TP/SL <span className="chip sm">soon</span></span>
+        <span className="on">Market</span>
+        <span className="muted" title="Limit orders, take profit and stop loss are on the roadmap">Limit <span className="tag">Soon</span></span>
       </div>
 
       <div className="field">
         <div className="field-head">
-          <span>Pay</span>
-          <button className="link" onClick={() => setAmount(String(Math.floor(balance * 100) / 100))}>
-            Balance: {fmtNum(balance, 2)} USDC
-          </button>
+          <label htmlFor="order-collateral">Collateral</label>
+          {isConnected && <button className="link" onClick={() => setPart(1)}>Balance {fmtNum(balance, 2)} USDC</button>}
         </div>
-        <div className="input-row">
-          <input inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} />
+        <div className="input">
+          <input id="order-collateral" inputMode="decimal" placeholder="0.00" value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(",", "."))} />
           <span className="unit">USDC</span>
         </div>
         <div className="quick">
           {[0.25, 0.5, 0.75, 1].map((f) => (
-            <button key={f} onClick={() => setAmount(String(Math.floor(balance * f * 100) / 100))}>{f * 100}%</button>
+            <button key={f} onClick={() => setPart(f)}>{f === 1 ? "Max" : `${f * 100}%`}</button>
           ))}
         </div>
       </div>
 
-      <div className="receive-box">
-        <div className="field-head">
-          <span>{isLong ? "Long" : "Short"}</span>
-          <span>Leverage: {lev}x</span>
-        </div>
-        <div className="receive-row">
-          <span className="receive-amt">{size ? fmtNum(size / exec, 6) : "0.0"}</span>
-          <span className="unit">{market.symbol}</span>
-        </div>
-        <div className="muted sm">{size ? fmtUsd(size) : "$0.00"}</div>
-      </div>
-
       <div className="field">
         <div className="field-head">
-          <span>Leverage</span>
+          <label htmlFor="order-leverage">Leverage</label>
           <span className="lev-value">
-            <input type="number" min={1} max={maxLev} value={lev} onChange={(e) => setLeverage(Math.max(1, Math.min(maxLev, Number(e.target.value) || 1)))} />x
+            <input id="order-leverage" type="number" min={1} max={maxLev} value={lev}
+              onChange={(e) => setLeverage(Math.max(1, Math.min(maxLev, Number(e.target.value) || 1)))} />x
           </span>
         </div>
         <input
-          type="range" min={1} max={maxLev} step={1} value={lev}
-          className={`slider ${isLong ? "long" : "short"}`}
+          type="range" min={1} max={maxLev} step={1} value={lev} aria-label="Leverage"
+          className={`range ${isLong ? "long" : "short"}`}
           style={{ ["--pct" as string]: `${((lev - 1) / (maxLev - 1)) * 100}%` }}
           onChange={(e) => setLeverage(Number(e.target.value))}
         />
         <div className="lev-marks">
-          {marks.map((m) => <button key={m} className={m === lev ? "active" : ""} onClick={() => setLeverage(m)}>{m}x</button>)}
+          {marks.map((m) => <button key={m} className={m === lev ? "on" : ""} onClick={() => setLeverage(m)}>{m}x</button>)}
         </div>
       </div>
 
-      <div className="summary">
-        <Row k="Position size" v={size ? `${fmtUsd(size)} · ${fmtNum(size / exec, 5)} ${market.symbol}` : "·"} />
+      <dl className="summary">
+        <Row k="Position size" v={size ? `${fmtUsd(size)}` : "·"} sub={size ? `${fmtNum(size / exec, 5)} ${market.symbol}` : undefined} />
         <Row k="Entry price" v={fmtPrice(exec, pd)} />
         <Row k="Liquidation price" v={size ? fmtPrice(liq, pd) : "·"} cls="warn-text" />
         <Row k={`Open fee (${market.openFeeBps / 100}%)`} v={size ? fmtUsd(openFee) : "·"} />
         <Row k="Spread" v={`${market.spreadBps / 100}%`} />
+        <Row k="Borrow fee" v={`${fmtNum(borrowHr, 4)}% per hour`} />
         <div className="row">
-          <span className="muted">Slippage</span>
-          <span className="slip">
+          <dt>Slippage</dt>
+          <dd className="slip">
             {[10, 30, 100].map((b) => (
-              <button key={b} className={b === slippageBps ? "active" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
+              <button key={b} className={b === slippageBps ? "on" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
             ))}
-          </span>
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      {!isConnected ? (
-        <button className="btn primary block" disabled>Connect wallet to trade</button>
-      ) : wrongNetwork ? (
-        <button className="btn warn block" disabled>Switch network</button>
-      ) : (
-        <button
-          className={`btn block ${needsApproval ? "primary" : isLong ? "long" : "short"}`}
-          disabled={busy || (!needsApproval && !!error) || (needsApproval && !coll)}
-          onClick={submit}
-        >
-          {busy ? "Confirming…" : needsApproval ? "Approve USDC" : error ?? `${isLong ? "Long" : "Short"} ${market.symbol} · ${lev}x`}
-        </button>
-      )}
+      <ActionButton
+        kind={needsApproval ? "primary" : isLong ? "long" : "short"}
+        disabled={busy || (!needsApproval && !!error) || (needsApproval && !coll)}
+        onClick={submit}
+        label={busy ? "Confirming" : needsApproval ? "Approve USDC" : error ?? `${isLong ? "Long" : "Short"} ${market.symbol} at ${lev}x`}
+      />
       <p className="fine">
-        Trades settle against the Arete liquidity pool at the onchain oracle price. Leverage up to {maxLev}x; maintenance margin {market.mmBps / 100}%.
+        Fills against the Arete pool at the oracle price. Maintenance margin is {market.mmBps / 100}% of the position size.
       </p>
     </div>
   );
 }
 
-function Row({ k, v, cls = "" }: { k: string; v: string; cls?: string }) {
+function Row({ k, v, sub, cls = "" }: { k: string; v: string; sub?: string; cls?: string }) {
   return (
     <div className="row">
-      <span className="muted">{k}</span>
-      <span className={cls}>{v}</span>
+      <dt>{k}</dt>
+      <dd className={`num ${cls}`}>{v}{sub && <span className="muted"> {sub}</span>}</dd>
     </div>
   );
 }

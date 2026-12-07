@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { erc20Abi, maxUint256, type Address } from "viem";
 import { useAccount, useReadContracts } from "wagmi";
+import { ArrowDownUp, ChevronDown } from "lucide-react";
 import { spotAMMAbi } from "../config/abis";
-import { useDeployment, useMarkets, useNetworkStatus, usePools } from "../hooks/useProtocol";
+import { useDeployment, useMarkets, usePools } from "../hooks/useProtocol";
 import { useTx } from "../hooks/useTx";
-import { fmtCompactUsd, fmtNum, fmtPct, fmtPrice, fromUnits, safeParse } from "../lib/format";
-import { TokenIcon } from "../components/MarketBar";
-import { useClickAway } from "../components/Header";
+import { fmtCompactUsd, fmtNum, fmtPct, fmtPrice, fmtUsd, fromUnits, safeParse } from "../lib/format";
+import { PageHead } from "../components/Page";
+import { TokenIcon } from "../components/TokenIcon";
+import { ActionButton, useClickAway } from "../components/Wallet";
 
 type Token = { symbol: string; address: Address; decimals: number; balance: bigint; allowance: bigint };
 const FEE_BPS = 30n;
@@ -20,7 +22,6 @@ function amountOut(amountIn: bigint, rIn: bigint, rOut: bigint) {
 export function Swap() {
   const dep = useDeployment();
   const { address, isConnected } = useAccount();
-  const { wrongNetwork } = useNetworkStatus();
   const { data: pools } = usePools();
   const { markets } = useMarkets();
   const { run, busy } = useTx();
@@ -90,17 +91,17 @@ export function Swap() {
 
   let error: string | null = null;
   if (!amountIn) error = "Enter an amount";
-  else if (from && amountIn > from.balance) error = `Insufficient ${from.symbol}`;
-  else if (!out) error = "No route";
+  else if (from && amountIn > from.balance) error = `Not enough ${from.symbol}`;
+  else if (!out) error = "No route for this pair";
   const needsApproval = from ? from.allowance < amountIn : false;
 
   const swap = async () => {
-    if (!from || !dep || !address) return;
+    if (!from || !to || !dep || !address) return;
     if (needsApproval) {
       await run(`Approve ${from.symbol}`, { address: from.address, abi: erc20Abi, functionName: "approve", args: [dep.amm, maxUint256] });
       return;
     }
-    const ok = await run(`Swap ${fmtNum(inNum, 6)} ${from.symbol} → ${to!.symbol}`, {
+    const ok = await run(`Swap ${fmtNum(inNum, 6)} ${from.symbol} for ${to.symbol}`, {
       address: dep.amm,
       abi: spotAMMAbi,
       functionName: "swapExactIn",
@@ -110,92 +111,109 @@ export function Swap() {
   };
 
   if (!dep) return null;
+  const symbolAt = (a: Address) => tokens.find((t) => t.address === a)?.symbol ?? "";
+  const route = path.length > 2 ? `Through ${symbolAt(path[1])}` : path.length === 2 ? "Direct pool" : "·";
 
   return (
-    <div className="swap-page">
-      <div className="panel swap-card">
-        <div className="panel-head">
-          <h3>Spot swap</h3>
-          <span className="slip">
-            {[10, 50, 100].map((b) => (
-              <button key={b} className={b === slippageBps ? "active" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
-            ))}
-          </span>
-        </div>
+    <div className="page">
+      <PageHead title="Spot" sub="Swap test tokens in onchain pools. Pairs without a direct pool route through USDC." />
 
-        <div className="swap-box">
-          <div className="field-head">
-            <span>You pay</span>
-            <button className="link" onClick={() => from && setAmount(String(fromUnits(from.balance, from.decimals)))}>
-              Balance: {from ? fmtNum(fromUnits(from.balance, from.decimals), 6) : "·"}
-            </button>
+      <div className="swap-layout">
+        <div className="panel swap-card">
+          <div className="swap-card-head">
+            <h2 className="card-title">Swap</h2>
+            <div className="slip" role="group" aria-label="Slippage tolerance">
+              <span className="muted small">Slippage</span>
+              {[10, 50, 100].map((b) => (
+                <button key={b} className={b === slippageBps ? "on" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
+              ))}
+            </div>
           </div>
-          <div className="swap-row">
-            <input inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} />
-            <TokenSelect tokens={tokens} value={fromSym} onChange={(s) => { if (s === toSym) setToSym(fromSym); setFromSym(s); }} />
+
+          <div className="swap-box">
+            <div className="field-head">
+              <label htmlFor="swap-in">You pay</label>
+              {isConnected && (
+                <button className="link" onClick={() => from && setAmount(String(fromUnits(from.balance, from.decimals)))}>
+                  Balance {from ? fmtNum(fromUnits(from.balance, from.decimals), 6) : "·"}
+                </button>
+              )}
+            </div>
+            <div className="swap-row">
+              <input id="swap-in" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} />
+              <TokenSelect tokens={tokens} value={fromSym} onChange={(s) => { if (s === toSym) setToSym(fromSym); setFromSym(s); }} />
+            </div>
+            <div className="muted small num">{inNum ? fmtUsd(inNum * oraclePrice(fromSym)) : "$0.00"}</div>
           </div>
-          <div className="muted sm">≈ {fmtCompactUsd(inNum * oraclePrice(fromSym))}</div>
-        </div>
 
-        <button className="flip" onClick={() => { setFromSym(toSym); setToSym(fromSym); setAmount(""); }} aria-label="Flip">↓↑</button>
-
-        <div className="swap-box">
-          <div className="field-head">
-            <span>You receive</span>
-            <span className="muted">Balance: {to ? fmtNum(fromUnits(to.balance, to.decimals), 6) : "·"}</span>
-          </div>
-          <div className="swap-row">
-            <input readOnly placeholder="0" value={out ? fmtNum(outNum, 8) : ""} />
-            <TokenSelect tokens={tokens} value={toSym} onChange={(s) => { if (s === fromSym) setFromSym(toSym); setToSym(s); }} />
-          </div>
-          <div className="muted sm">≈ {fmtCompactUsd(outNum * oraclePrice(toSym))}</div>
-        </div>
-
-        <div className="summary">
-          <div className="row"><span className="muted">Rate</span><span>1 {fromSym} = {fmtNum(poolRate || (oracleRate), 8)} {toSym}</span></div>
-          <div className="row"><span className="muted">Oracle reference</span><span>{fmtNum(oracleRate, 8)} {toSym}</span></div>
-          <div className="row"><span className="muted">Price impact</span><span className={impact > 1 ? "neg" : ""}>{amountIn ? fmtPct(impact, 3, false) : "·"}</span></div>
-          <div className="row"><span className="muted">Minimum received</span><span>{out && to ? `${fmtNum(fromUnits(minOut, to.decimals), 8)} ${toSym}` : "·"}</span></div>
-          <div className="row"><span className="muted">Route</span><span>{path.map((a) => tokens.find((t) => t.address === a)?.symbol).join(" → ") || "·"}</span></div>
-          <div className="row"><span className="muted">LP fee</span><span>0.30% per hop</span></div>
-        </div>
-
-        {!isConnected ? (
-          <button className="btn primary block" disabled>Connect wallet to swap</button>
-        ) : wrongNetwork ? (
-          <button className="btn warn block" disabled>Switch network</button>
-        ) : (
-          <button className="btn primary block" disabled={busy || (!needsApproval && !!error) || !amountIn} onClick={swap}>
-            {busy ? "Confirming…" : needsApproval && amountIn ? `Approve ${fromSym}` : error ?? "Swap"}
+          <button className="flip" onClick={() => { setFromSym(toSym); setToSym(fromSym); setAmount(""); }} aria-label="Swap direction">
+            <ArrowDownUp size={16} />
           </button>
-        )}
-      </div>
 
-      <div className="panel pools">
-        <div className="panel-head"><h3>Spot pools</h3></div>
-        <table>
-          <thead><tr><th>Pool</th><th>Pool price</th><th>Oracle</th><th>Liquidity</th></tr></thead>
-          <tbody>
-            {(pools ?? []).map((p) => {
-              const t0 = tokens.find((t) => t.address === p.token0);
-              const t1 = tokens.find((t) => t.address === p.token1);
-              if (!t0 || !t1) return null;
-              const [base, quote, rb, rq] = t0.symbol === "USDC" ? [t1, t0, p.reserve1, p.reserve0] : [t0, t1, p.reserve0, p.reserve1];
-              const px = fromUnits(rq, quote.decimals) / fromUnits(rb, base.decimals);
-              return (
-                <tr key={`${p.token0}${p.token1}`}>
-                  <td><span className="mkt-cell"><TokenIcon symbol={base.symbol} size={18} /> {base.symbol} / {quote.symbol}</span></td>
-                  <td>{fmtPrice(px)}</td>
-                  <td className="muted">{fmtPrice(oraclePrice(base.symbol))}</td>
-                  <td>{fmtCompactUsd(fromUnits(rq, quote.decimals) * 2)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+          <div className="swap-box">
+            <div className="field-head">
+              <span>You receive</span>
+              {isConnected && <span className="muted">Balance {to ? fmtNum(fromUnits(to.balance, to.decimals), 6) : "·"}</span>}
+            </div>
+            <div className="swap-row">
+              <input readOnly placeholder="0" value={out ? fmtNum(outNum, 8) : ""} aria-label="You receive" />
+              <TokenSelect tokens={tokens} value={toSym} onChange={(s) => { if (s === fromSym) setFromSym(toSym); setToSym(s); }} />
+            </div>
+            <div className="muted small num">{outNum ? fmtUsd(outNum * oraclePrice(toSym)) : "$0.00"}</div>
+          </div>
+
+          <dl className="summary">
+            <div className="row"><dt>Rate</dt><dd className="num">{quote(poolRate || oracleRate, fromSym, toSym)}</dd></div>
+            <div className="row"><dt>Oracle price</dt><dd className="num">{quote(oracleRate, fromSym, toSym)}</dd></div>
+            <div className="row"><dt>Price impact</dt><dd className={`num ${impact > 1 ? "neg" : ""}`}>{amountIn ? fmtPct(impact, 3, false) : "·"}</dd></div>
+            <div className="row"><dt>Minimum received</dt><dd className="num">{out && to ? `${fmtNum(fromUnits(minOut, to.decimals), 8)} ${toSym}` : "·"}</dd></div>
+            <div className="row"><dt>Route</dt><dd>{route}</dd></div>
+            <div className="row"><dt>Pool fee</dt><dd className="num">{Number(FEE_BPS) / 100}% per pool</dd></div>
+          </dl>
+
+          <ActionButton
+            disabled={busy || (!needsApproval && !!error) || !amountIn}
+            onClick={swap}
+            label={busy ? "Confirming" : needsApproval && amountIn ? `Approve ${fromSym}` : error ?? "Swap"}
+          />
+        </div>
+
+        <div className="panel pools">
+          <div className="panel-head"><h2 className="card-title">Pools</h2><span className="muted small">{pools?.length ?? 0} pairs</span></div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Pool</th><th className="r">Pool price</th><th className="r">Oracle price</th><th className="r">Liquidity</th></tr></thead>
+              <tbody>
+                {(pools ?? []).map((p) => {
+                  const t0 = tokens.find((t) => t.address === p.token0);
+                  const t1 = tokens.find((t) => t.address === p.token1);
+                  if (!t0 || !t1) return null;
+                  const [base, quoteTok, rb, rq] = t0.symbol === "USDC" ? [t1, t0, p.reserve1, p.reserve0] : [t0, t1, p.reserve0, p.reserve1];
+                  const px = fromUnits(rq, quoteTok.decimals) / fromUnits(rb, base.decimals);
+                  return (
+                    <tr key={`${p.token0}${p.token1}`}>
+                      <td><span className="mkt"><TokenIcon symbol={base.symbol} size={22} /><span><b>{base.symbol}</b><span className="muted">/{quoteTok.symbol}</span></span></span></td>
+                      <td className="r num">{fmtPrice(px)}</td>
+                      <td className="r num muted">{fmtPrice(oraclePrice(base.symbol))}</td>
+                      <td className="r num">{fmtCompactUsd(fromUnits(rq, quoteTok.decimals) * 2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="fine pad">Pool prices move only when people swap, so they can drift away from the oracle price.</p>
+        </div>
       </div>
     </div>
   );
+}
+
+/** "1 WBTC = 97,000 USDC" rather than "1 USDC = 0.0000103 WBTC": always quote the larger unit. */
+function quote(rate: number, fromSym: string, toSym: string) {
+  if (!rate || !Number.isFinite(rate)) return "·";
+  const [n, a, b] = rate >= 1 ? [rate, fromSym, toSym] : [1 / rate, toSym, fromSym];
+  return `1 ${a} = ${fmtNum(n, n >= 1000 ? 2 : n >= 1 ? 4 : 8)} ${b}`;
 }
 
 function TokenSelect({ tokens, value, onChange }: { tokens: Token[]; value: string; onChange: (s: string) => void }) {
@@ -204,10 +222,10 @@ function TokenSelect({ tokens, value, onChange }: { tokens: Token[]; value: stri
   return (
     <div className="dropdown" ref={ref}>
       <button className="token-select" onClick={() => setOpen(!open)}>
-        <TokenIcon symbol={value} size={22} /> {value} <span className="caret">▾</span>
+        <TokenIcon symbol={value} size={22} /> {value} <ChevronDown size={14} className="caret" />
       </button>
       {open && (
-        <div className="menu right">
+        <div className="menu right token-menu">
           {tokens.map((t) => (
             <button key={t.symbol} onClick={() => { onChange(t.symbol); setOpen(false); }}>
               <TokenIcon symbol={t.symbol} size={18} /> {t.symbol}

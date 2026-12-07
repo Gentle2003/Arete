@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { TokenIcon } from "../TokenIcon";
 
 const ORBIT_COINS = ["BTC", "ETH", "SOL", "HYPE"];
 const GLYPHS = ["Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ"];
@@ -49,7 +50,7 @@ export function Hero3D() {
         <div className="h3-ring h3-ring-3">
           {ORBIT_COINS.map((c, i) => (
             <span key={c} className="h3-coin-arm" style={{ transform: `rotate(${i * 90}deg)` }}>
-              <span className="h3-coin">{c}</span>
+              <span className="h3-coin"><TokenIcon symbol={c} size={30} /></span>
             </span>
           ))}
         </div>
@@ -61,10 +62,6 @@ export function Hero3D() {
           <span key={i} className="h3-spark" style={{ ["--i" as string]: i }} />
         ))}
       </div>
-      <div className="h3-caption">
-        <span className="dot" /> ΑΡΕΤΗ · SELF CUSTODY BY DESIGN
-      </div>
-      <span className="h3-coord">ARETE / 01</span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import { leaderboard, useTradeHistory } from "../hooks/useHistory";
 import { fmtCompactUsd, fmtNum, fmtPct, fmtUsd, shortAddr } from "../lib/format";
+import { PageHead } from "../components/Page";
 
 type SortKey = "pnl" | "volume" | "winRate";
 
@@ -18,52 +19,52 @@ export function Leaderboard() {
 
   return (
     <div className="page narrow">
-      <div className="page-head">
-        <h1>Leaderboard</h1>
-        <p className="muted">
-          Every trader on Arete, ranked from onchain history. PnL is realised price PnL minus open and close fees;
-          liquidations count as the lost collateral.
-        </p>
-      </div>
+      <PageHead
+        title="Leaderboard"
+        sub="Every trader on Arete, ranked from onchain history. PnL is realised price PnL after open and close fees, and a liquidation counts as the collateral lost."
+      />
 
       {me >= 0 && (
-        <div className="panel you-card">
+        <div className="card you-card">
           <span className="muted">Your rank</span>
-          <b className="gold-text">#{me + 1}</b>
-          <span className={rows[me].pnl >= 0 ? "pos" : "neg"}>{fmtUsd(rows[me].pnl)}</span>
-          <span className="muted">{fmtCompactUsd(rows[me].volume)} volume</span>
+          <b className="num">#{me + 1}</b>
+          <span className={`num ${rows[me].pnl >= 0 ? "pos" : "neg"}`}>{fmtUsd(rows[me].pnl)}</span>
+          <span className="muted num">{fmtCompactUsd(rows[me].volume)} volume</span>
         </div>
       )}
 
       <div className="panel">
         <div className="panel-head">
-          <h3>Top traders <span className="count">{rows.length}</span></h3>
-          <div className="seg">
+          <h2 className="card-title">Top traders <span className="count">{rows.length}</span></h2>
+          <div className="seg" role="tablist" aria-label="Rank by">
             {([["pnl", "PnL"], ["volume", "Volume"], ["winRate", "Win rate"]] as [SortKey, string][]).map(([k, l]) => (
-              <button key={k} className={sort === k ? "active" : ""} onClick={() => setSort(k)}>{l}</button>
+              <button key={k} role="tab" aria-selected={sort === k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>
             ))}
           </div>
         </div>
         <div className="table-wrap">
-          <table>
+          <table className="table">
             <thead>
-              <tr><th>Rank</th><th>Trader</th><th>PnL</th><th>Volume</th><th>Trades</th><th>Win rate</th><th>Liquidations</th></tr>
+              <tr>
+                <th>Rank</th><th>Trader</th><th className="r">PnL</th><th className="r">Volume</th>
+                <th className="r">Trades</th><th className="r">Win rate</th><th className="r">Liquidations</th>
+              </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="empty">Loading…</td></tr>
+                <tr><td colSpan={7} className="empty-cell"><div>Loading trades</div></td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={7} className="empty">No trades yet. Be the first on the board.</td></tr>
+                <tr><td colSpan={7} className="empty-cell"><div>No trades yet. The first trader on Arete takes the top spot.</div></td></tr>
               ) : (
                 rows.map((r, i) => (
                   <tr key={r.account} className={i === me ? "me" : ""}>
                     <td><span className={`rank r${i + 1}`}>{i + 1}</span></td>
-                    <td>{shortAddr(r.account)}{i === me && <span className="chip sm" style={{ marginLeft: 6 }}>You</span>}</td>
-                    <td className={r.pnl >= 0 ? "pos" : "neg"}>{fmtUsd(r.pnl)}</td>
-                    <td>{fmtCompactUsd(r.volume)}</td>
-                    <td>{fmtNum(r.trades, 0)}</td>
-                    <td>{r.closes ? fmtPct(r.winRate, 0, false) : "·"}</td>
-                    <td>{r.liquidations || "·"}</td>
+                    <td className="num">{shortAddr(r.account)}{i === me && <span className="tag">You</span>}</td>
+                    <td className={`r num ${r.pnl >= 0 ? "pos" : "neg"}`}>{fmtUsd(r.pnl)}</td>
+                    <td className="r num">{fmtCompactUsd(r.volume)}</td>
+                    <td className="r num">{fmtNum(r.trades, 0)}</td>
+                    <td className="r num">{r.closes ? fmtPct(r.winRate, 0, false) : "·"}</td>
+                    <td className="r num">{r.liquidations || "·"}</td>
                   </tr>
                 ))
               )}

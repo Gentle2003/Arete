@@ -1,167 +1,111 @@
-import { useEffect, useRef, useState } from "react";
-import { useAccount, useChainId, useConnect, useDisconnect, useSwitchChain } from "wagmi";
-import { parseEther } from "viem";
-import { testTokenAbi } from "../config/abis";
-import { localChain } from "../config/chains";
-import { useDeployment, useNetworkStatus } from "../hooks/useProtocol";
-import { useToasts, useTx } from "../hooks/useTx";
-import { shortAddr } from "../lib/format";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Menu, X } from "lucide-react";
+import { DOCS_URL, GITHUB_URL, X_URL } from "../config/specs";
 import { pathFor } from "../lib/router";
+import { ConnectButton, FaucetButton, NetworkPill } from "./Wallet";
+import { GithubLogo, XLogo } from "./TokenIcon";
 
-export type Page = "home" | "trade" | "markets" | "swap" | "earn" | "dashboard" | "leaderboard";
+export type Page = "home" | "trade" | "markets" | "swap" | "earn" | "dashboard" | "leaderboard" | "notfound";
 
-const NAV: { page: Page; label: string }[] = [
+export const NAV: { page: Page; label: string }[] = [
   { page: "trade", label: "Trade" },
-  { page: "markets", label: "Markets" },
   { page: "swap", label: "Spot" },
   { page: "earn", label: "Earn" },
+  { page: "markets", label: "Markets" },
   { page: "dashboard", label: "Dashboard" },
   { page: "leaderboard", label: "Leaderboard" },
 ];
 
-export function Logo({ size = 30 }: { size?: number }) {
-  return <img className="logo-mark" src="/arete-mark.png" height={size} alt="" />;
+export function Logo({ size = 28 }: { size?: number }) {
+  return <img className="logo-mark" src="/arete-mark.png" height={size} width={Math.round(size * 0.88)} alt="" />;
 }
 
-export const X_URL = "https://x.com/areteonely";
+export function Brand({ size = 28 }: { size?: number }) {
+  return (
+    <a className="brand" href="/" aria-label="Arete home">
+      <Logo size={size} />
+      <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
+    </a>
+  );
+}
 
 export function Header({ page }: { page: Page }) {
-  return (
-    <header className="header">
-      <div className="header-left">
-        <a className="logo" href="/">
-          <Logo />
-          <span className="brand-text">
-            <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
-            <span className="brand-greek">ΑΡΕΤΗ · TERMINAL</span>
-          </span>
-        </a>
-        <nav className="nav">
-          {NAV.map(({ page: p, label }) => (
-            <a key={p} href={pathFor(p)} className={page === p ? "active" : ""}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </div>
-      <div className="header-right">
-        <a className="x-link" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X">𝕏</a>
-        {page === "home" ? (
-          <a className="btn primary sm" href="/trade">Launch app</a>
-        ) : (
-          <>
-            <NetworkPill />
-            <FaucetButton />
-            <ConnectButton />
-          </>
-        )}
-      </div>
-    </header>
-  );
-}
+  const [menu, setMenu] = useState(false);
+  const app = page !== "home" && page !== "notfound";
 
-function NetworkPill() {
-  const chainId = useChainId();
-  const { chains, switchChain } = useSwitchChain();
-  const { wrongNetwork, deployed } = useNetworkStatus();
-  const [open, setOpen] = useState(false);
-  const ref = useClickAway<HTMLDivElement>(() => setOpen(false));
-  const current = chains.find((c) => c.id === chainId);
+  // Close the phone menu whenever the page changes.
+  useEffect(() => setMenu(false), [page]);
+  useEffect(() => {
+    if (!menu) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
   return (
-    <div className="dropdown" ref={ref}>
-      <button className={`pill ${wrongNetwork || !deployed ? "warn" : ""}`} onClick={() => setOpen(!open)}>
-        <span className="dot" />
-        {wrongNetwork ? "Wrong network" : current?.name ?? "Unknown"}
-      </button>
-      {open && (
-        <div className="menu">
-          {chains.map((c) => (
-            <button key={c.id} onClick={() => { switchChain({ chainId: c.id }); setOpen(false); }}>
-              {c.name} <span className="muted">· {c.id}</span>
-            </button>
-          ))}
+    <header className={`header ${app ? "is-app" : "is-site"}`}>
+      <div className={`header-inner ${app ? "" : "container"}`}>
+        <div className="header-left">
+          <Brand />
+          <nav className="nav" aria-label="Main">
+            {NAV.map(({ page: p, label }) => (
+              <a key={p} href={pathFor(p)} className={page === p ? "active" : ""} aria-current={page === p ? "page" : undefined}>{label}</a>
+            ))}
+            <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
+          </nav>
         </div>
-      )}
-    </div>
-  );
-}
-
-function FaucetButton() {
-  const dep = useDeployment();
-  const { address, isConnected } = useAccount();
-  const chainId = useChainId();
-  const { run, busy } = useTx();
-  const { push } = useToasts();
-  if (!dep || !isConnected) return null;
-
-  const claim = async () => {
-    if (chainId === localChain.id && address) {
-      // Local chain: top up gas directly via anvil.
-      await fetch(localChain.rpcUrls.default.http[0], {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "anvil_setBalance", params: [address, `0x${parseEther("100").toString(16)}`] }),
-      }).catch(() => push({ title: "Could not top up gas", kind: "error" }));
-    }
-    const tokens = [dep.usdc, ...Object.values(dep.spotTokens)];
-    for (const t of tokens) {
-      const ok = await run("Faucet", { address: t, abi: testTokenAbi, functionName: "faucet" });
-      if (!ok) break;
-    }
-  };
-  return (
-    <button className="btn ghost sm" disabled={busy} onClick={claim} title="Mint testnet USDC, WBTC, WETH, WSOL and WHYPE">
-      Faucet
-    </button>
-  );
-}
-
-function ConnectButton() {
-  const { address, isConnected, connector } = useAccount();
-  const { connectors, connect, isPending } = useConnect();
-  const { disconnect } = useDisconnect();
-  const { wrongNetwork } = useNetworkStatus();
-  const chainId = useChainId();
-  const { switchChain } = useSwitchChain();
-  const [open, setOpen] = useState(false);
-  const ref = useClickAway<HTMLDivElement>(() => setOpen(false));
-
-  if (isConnected && wrongNetwork) {
-    return <button className="btn warn sm" onClick={() => switchChain({ chainId })}>Switch network</button>;
-  }
-
-  return (
-    <div className="dropdown" ref={ref}>
-      <button className={`btn ${isConnected ? "ghost" : "primary"} sm`} onClick={() => setOpen(!open)} disabled={isPending}>
-        {isConnected ? shortAddr(address) : isPending ? "Connecting…" : "Connect wallet"}
-      </button>
-      {open && (
-        <div className="menu right">
-          {isConnected ? (
+        <div className="header-right">
+          {app ? (
             <>
-              <div className="menu-note">Connected with {connector?.name === "Mock Connector" ? "Dev wallet" : connector?.name}</div>
-              <button onClick={() => { navigator.clipboard.writeText(address ?? ""); setOpen(false); }}>Copy address</button>
-              <button onClick={() => { disconnect(); setOpen(false); }}>Disconnect</button>
+              <span className="hide-lg"><NetworkPill /></span>
+              <span className="hide-lg"><FaucetButton /></span>
+              <ConnectButton />
             </>
           ) : (
-            connectors.map((c) => (
-              <button key={c.uid} onClick={() => { connect({ connector: c, chainId }); setOpen(false); }}>
-                {c.id === "mock" ? "Dev wallet (local chain)" : c.name === "Injected" ? "Browser wallet" : c.name}
-              </button>
-            ))
+            <>
+              <a className="icon-btn hide-sm" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X"><XLogo /></a>
+              <a className="btn primary sm" href="/trade">Launch app</a>
+            </>
           )}
+          <button className="icon-btn menu-btn" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}>
+            <Menu size={18} />
+          </button>
         </div>
-      )}
-    </div>
-  );
-}
+      </div>
 
-export function useClickAway<T extends HTMLElement>(onAway: () => void) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onAway(); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [onAway]);
-  return ref;
+      {/* Rendered into <body>: the header's backdrop blur would otherwise trap a fixed overlay inside the header bar. */}
+      {menu && createPortal(
+        <div className="drawer-backdrop" onClick={() => setMenu(false)}>
+          <aside className="drawer" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-head">
+              <Brand size={24} />
+              <button className="icon-btn" onClick={() => setMenu(false)} aria-label="Close menu"><X size={18} /></button>
+            </div>
+            <nav className="drawer-nav">
+              {NAV.map(({ page: p, label }) => (
+                <a key={p} href={pathFor(p)} className={page === p ? "active" : ""}>{label}</a>
+              ))}
+            </nav>
+            {app && (
+              <div className="drawer-wallet">
+                <NetworkPill />
+                <FaucetButton />
+              </div>
+            )}
+            <div className="drawer-links">
+              <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GithubLogo size={14} /> GitHub</a>
+              <a href={X_URL} target="_blank" rel="noopener noreferrer"><XLogo size={13} /> Follow on X</a>
+            </div>
+          </aside>
+        </div>,
+        document.body,
+      )}
+    </header>
+  );
 }

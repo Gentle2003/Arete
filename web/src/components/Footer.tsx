@@ -1,44 +1,64 @@
 import { useEffect, useState } from "react";
 import { useBlockNumber, useChainId, useChains } from "wagmi";
+import { DOCS_URL, GITHUB_URL, X_URL } from "../config/specs";
 import { useDeployment, useMarkets } from "../hooks/useProtocol";
-import { Logo, X_URL } from "./Header";
+import { pathFor } from "../lib/router";
+import { Brand } from "./Header";
+import { GithubLogo, XLogo } from "./TokenIcon";
 
-export function Footer() {
+/** Full footer for the marketing page. */
+export function SiteFooter() {
+  const chainId = useChainId();
+  const explorer = useChains().find((c) => c.id === chainId)?.blockExplorers?.default.url;
   return (
     <footer className="site-footer">
       <div className="meander" aria-hidden="true" />
-      <div className="container footer-top">
-        <div>
-          <a className="logo" href="/">
-            <Logo size={34} />
-            <span className="brand-text">
-              <span className="wordmark">ARETE<span className="brand-dot">.</span></span>
-              <span className="brand-greek">ΑΡΕΤΗ · EXCELLENCE</span>
-            </span>
-          </a>
-          <p className="muted">The markets. On your terms.</p>
+      <div className="container footer-grid">
+        <div className="footer-brand">
+          <Brand size={30} />
+          <p>Perpetuals and spot on Elysium, traded from your own wallet.</p>
+          <p className="footer-etymology"><span lang="grc">ἀρετή</span> · excellence</p>
         </div>
-        <nav className="footer-nav" aria-label="Footer">
-          <a href="/trade">Trade</a>
-          <a href="/markets">Markets</a>
-          <a href="/swap">Spot</a>
-          <a href="/earn">Liquidity</a>
-          <a href="/dashboard">Dashboard</a>
-          <a href={X_URL} target="_blank" rel="noopener noreferrer">Follow on X</a>
-        </nav>
+        <FooterCol title="Product" links={[
+          ["Trade", pathFor("trade")], ["Spot", pathFor("swap")], ["Earn", pathFor("earn")],
+          ["Markets", pathFor("markets")], ["Dashboard", pathFor("dashboard")], ["Leaderboard", pathFor("leaderboard")],
+        ]} />
+        <FooterCol title="Resources" links={[
+          ["Docs", DOCS_URL], ["Source code", GITHUB_URL], ...(explorer ? [["Block explorer", explorer] as [string, string]] : []),
+        ]} />
+        <div className="footer-col">
+          <h4>Community</h4>
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" className="footer-social"><XLogo size={13} /> X (Twitter)</a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="footer-social"><GithubLogo size={14} /> GitHub</a>
+        </div>
       </div>
-      <div className="container footer-bottom">
-        <span>© 2026 Arete. Built on Elysium.</span>
-        <span className="muted">
-          Testnet software, unaudited. Leverage amplifies gains and losses and can cost your entire collateral.
-          Pool returns are not guaranteed.
-        </span>
+      <div className="container">
+        <div className="footer-legal">
+          <span>© 2026 Arete</span>
+          <p>
+            Arete is testnet software and has not been audited. Leveraged trading can lose your entire collateral, and
+            providing liquidity means taking the other side of traders' profits and losses. Nothing here is financial advice.
+          </p>
+        </div>
       </div>
     </footer>
   );
 }
 
-/** Terminal style status line pinned to the bottom of the screen. */
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <div className="footer-col">
+      <h4>{title}</h4>
+      {links.map(([label, href]) =>
+        href.startsWith("http")
+          ? <a key={label} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+          : <a key={label} href={href}>{label}</a>,
+      )}
+    </div>
+  );
+}
+
+/** Thin status line for app pages: oracle health, network, block and time. */
 export function StatusBar() {
   const dep = useDeployment();
   const chainId = useChainId();
@@ -53,19 +73,25 @@ export function StatusBar() {
 
   const newest = markets.reduce((m, x) => Math.max(m, x.updatedAt), 0);
   const age = newest ? Math.max(0, Math.round(now.getTime() / 1000 - newest)) : undefined;
-  const oracle = !dep ? "OFFLINE" : age === undefined ? "SYNCING" : age > 120 ? "STALE" : "LIVE";
+  const [state, label] = !dep
+    ? ["warn", "Launching soon"]
+    : age === undefined ? ["warn", "Connecting"]
+    : age > 120 ? ["bad", "Prices stale"]
+    : ["ok", "Live"];
 
   return (
     <div className="status-bar" role="status">
-      <span className={`sb-dot ${oracle === "LIVE" ? "ok" : "warn"}`} />
-      <span>ORACLE {oracle}{age !== undefined && dep ? ` · ${age}s` : ""}</span>
-      <span className="sb-sep">│</span>
-      <span>{(chain?.name ?? "UNKNOWN").toUpperCase()} · {chainId}</span>
-      <span className="sb-sep">│</span>
-      <span>BLOCK {block !== undefined ? `#${block.toLocaleString("en-US")}` : "·"}</span>
-      <span className="sb-sep hide-sm">│</span>
-      <span className="hide-sm">MARKETS {markets.length || 12}</span>
-      <span className="sb-right">ΑΡΕΤΗ · {now.toISOString().slice(11, 19)} UTC<span className="cursor">▍</span></span>
+      <span className={`status-dot ${state}`} />
+      <span className="sb-strong">{label}</span>
+      {dep && age !== undefined && <span className="hide-sm">Oracle updated {age}s ago</span>}
+      <span className="sb-sep" />
+      <span>{chain?.name ?? "Unknown network"}</span>
+      {dep && block !== undefined && <span className="hide-sm">Block {block.toLocaleString("en-US")}</span>}
+      <span className="sb-right">
+        <a className="hide-sm" href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
+        <a className="hide-sm" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X"><XLogo size={11} /></a>
+        <span className="num">{now.toISOString().slice(11, 19)} UTC</span>
+      </span>
     </div>
   );
 }

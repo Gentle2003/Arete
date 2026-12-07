@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X } from "lucide-react";
 import { erc20Abi, maxUint256 } from "viem";
 import { useAccount } from "wagmi";
 import { perpEngineAbi } from "../config/abis";
@@ -7,7 +8,7 @@ import { useDeployment, useMarkets, usePositions, useTokenState } from "../hooks
 import { useTx } from "../hooks/useTx";
 import { fmtNum, fmtPct, fmtPrice, fmtUsd, fromUnits, fromWad, safeParse } from "../lib/format";
 import { acceptablePrice } from "../lib/perp";
-import { TokenIcon } from "./MarketBar";
+import { TokenIcon } from "./TokenIcon";
 import { TradeFeed } from "./TradeFeed";
 import { useTradeHistory } from "../hooks/useHistory";
 
@@ -25,33 +26,33 @@ export function Positions({ onSelectMarket }: { onSelectMarket: (s: string) => v
   return (
     <div className="panel positions">
       <div className="panel-head tabs-head">
-        <div className="head-tabs">
-          <button className={tab === "positions" ? "active" : ""} onClick={() => setTab("positions")}>
+        <div className="head-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "positions"} className={tab === "positions" ? "on" : ""} onClick={() => setTab("positions")}>
             Positions <span className="count">{positions.length}</span>
           </button>
-          <button className={tab === "trades" ? "active" : ""} onClick={() => setTab("trades")}>
-            Trades <span className="count">{myTrades}</span>
+          <button role="tab" aria-selected={tab === "trades"} className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>
+            Trade history <span className="count">{myTrades}</span>
           </button>
         </div>
       </div>
       {tab === "trades" ? (
-        isConnected ? <TradeFeed bare account={address} /> : <div className="empty-block muted">Connect a wallet to see your trades</div>
+        isConnected ? <TradeFeed bare account={address} /> : <div className="empty">Connect a wallet to see your trades.</div>
       ) : (
       <div className="table-wrap">
-        <table>
+        <table className="table">
           <thead>
             <tr>
-              <th>Market</th><th>Size</th><th>Collateral</th><th>Entry</th><th>Mark</th>
-              <th>Liq. price</th><th>PnL (after fees)</th><th />
+              <th>Market</th><th className="r">Size</th><th className="r">Collateral</th><th className="r">Entry price</th>
+              <th className="r">Mark price</th><th className="r">Liquidation price</th><th className="r">PnL after fees</th><th />
             </tr>
           </thead>
           <tbody>
             {!isConnected ? (
-              <tr><td colSpan={8} className="empty">Connect a wallet to see your positions</td></tr>
+              <tr><td colSpan={8} className="empty-cell"><div>Connect a wallet to see your positions.</div></td></tr>
             ) : isLoading ? (
-              <tr><td colSpan={8} className="empty">Loading…</td></tr>
+              <tr><td colSpan={8} className="empty-cell"><div>Loading positions</div></td></tr>
             ) : positions.length === 0 ? (
-              <tr><td colSpan={8} className="empty">No open positions</td></tr>
+              <tr><td colSpan={8} className="empty-cell"><div>No open positions. Your positions appear here once you trade.</div></td></tr>
             ) : (
               positions.map((p) => {
                 const sym = marketSymbol(p.marketId);
@@ -62,23 +63,23 @@ export function Positions({ onSelectMarket }: { onSelectMarket: (s: string) => v
                 return (
                   <tr key={`${p.marketId}-${p.isLong}`}>
                     <td>
-                      <button className="mkt-cell" onClick={() => onSelectMarket(sym)}>
-                        <TokenIcon symbol={sym} size={18} />
-                        <span>{sym}</span>
+                      <button className="mkt" onClick={() => onSelectMarket(sym)}>
+                        <TokenIcon symbol={sym} size={20} />
+                        <b>{sym}</b>
                         <span className={`side-chip ${p.isLong ? "long" : "short"}`}>
                           {p.isLong ? "Long" : "Short"} {fmtNum(Number(p.leverageX100) / 100, 1)}x
                         </span>
                       </button>
                     </td>
-                    <td>{fmtUsd(fromWad(p.sizeUsd))}<div className="muted sm">{fmtNum(fromWad(p.sizeTokens), 5)} {sym}</div></td>
-                    <td>{fmtUsd(coll)}</td>
-                    <td>{fmtPrice(fromWad(p.entryPrice), pd)}</td>
-                    <td>{fmtPrice(fromWad(p.markPrice), pd)}</td>
-                    <td className="warn-text">{fmtPrice(fromWad(p.liquidationPrice), pd)}</td>
-                    <td className={net >= 0 ? "pos" : "neg"}>
-                      {fmtUsd(net)} <div className="sm">{fmtPct(roe)}</div>
+                    <td className="r num">{fmtUsd(fromWad(p.sizeUsd))}<small className="muted block">{fmtNum(fromWad(p.sizeTokens), 5)} {sym}</small></td>
+                    <td className="r num">{fmtUsd(coll)}</td>
+                    <td className="r num">{fmtPrice(fromWad(p.entryPrice), pd)}</td>
+                    <td className="r num">{fmtPrice(fromWad(p.markPrice), pd)}</td>
+                    <td className="r num warn-text">{fmtPrice(fromWad(p.liquidationPrice), pd)}</td>
+                    <td className={`r num ${net >= 0 ? "pos" : "neg"}`}>
+                      {fmtUsd(net)}<small className="block">{fmtPct(roe)}</small>
                     </td>
-                    <td className="right"><button className="btn ghost xs" onClick={() => setEditing(p)}>Manage</button></td>
+                    <td className="r"><button className="btn ghost sm" onClick={() => setEditing(p)}>Manage</button></td>
                   </tr>
                 );
               })
@@ -139,44 +140,44 @@ function ManageModal({ position: p, onClose }: { position: PositionView; onClose
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="manage-title" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h3><TokenIcon symbol={sym} size={20} /> {sym} {p.isLong ? "Long" : "Short"}</h3>
-          <button className="x" onClick={onClose}>×</button>
+          <h3 id="manage-title"><TokenIcon symbol={sym} size={22} /> {sym} {p.isLong ? "long" : "short"}</h3>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </div>
-        <div className="tabs">
-          <button className={tab === "close" ? "active" : ""} onClick={() => setTab("close")}>Close</button>
-          <button className={tab === "margin" ? "active" : ""} onClick={() => setTab("margin")}>Add margin</button>
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "close"} className={tab === "close" ? "on" : ""} onClick={() => setTab("close")}>Close</button>
+          <button role="tab" aria-selected={tab === "margin"} className={tab === "margin" ? "on" : ""} onClick={() => setTab("margin")}>Add margin</button>
         </div>
         {tab === "close" ? (
           <>
-            <div className="quick big">
+            <div className="quick">
               {[25, 50, 75, 100].map((v) => (
-                <button key={v} className={v === pct ? "active" : ""} onClick={() => setPct(v)}>{v}%</button>
+                <button key={v} className={v === pct ? "on" : ""} onClick={() => setPct(v)}>{v}%</button>
               ))}
             </div>
-            <div className="summary">
-              <div className="row"><span className="muted">Closing size</span><span>{fmtUsd(fromWad(p.sizeUsd) * pct / 100)}</span></div>
-              <div className="row"><span className="muted">PnL (incl. funding & borrow)</span><span className={net >= 0 ? "pos" : "neg"}>{fmtUsd(net * pct / 100)}</span></div>
-              <div className="row"><span className="muted">Close fee</span><span>{fmtUsd(closeFee * pct / 100)}</span></div>
-              {pct === 100 && <div className="row"><span className="muted">You receive (est.)</span><span>{fmtUsd(Math.max(receive, 0))}</span></div>}
-              {pct < 100 && <div className="row"><span className="muted">Realised PnL is added to the remaining collateral</span><span /></div>}
-            </div>
-            <button className="btn block primary" disabled={busy || !market || market.stale} onClick={close}>
-              {busy ? "Confirming…" : market?.stale ? "Oracle price stale" : `Close ${pct}%`}
+            <dl className="summary">
+              <div className="row"><dt>Closing size</dt><dd className="num">{fmtUsd(fromWad(p.sizeUsd) * pct / 100)}</dd></div>
+              <div className="row"><dt>PnL with funding and borrow</dt><dd className={`num ${net >= 0 ? "pos" : "neg"}`}>{fmtUsd(net * pct / 100)}</dd></div>
+              <div className="row"><dt>Close fee</dt><dd className="num">{fmtUsd(closeFee * pct / 100)}</dd></div>
+              {pct === 100 && <div className="row"><dt>You receive (estimate)</dt><dd className="num">{fmtUsd(Math.max(receive, 0))}</dd></div>}
+            </dl>
+            {pct < 100 && <p className="fine">Realised PnL from a partial close is added to the remaining collateral.</p>}
+            <button className="btn primary lg block" disabled={busy || !market || market.stale} onClick={close}>
+              {busy ? "Confirming" : market?.stale ? "Price is stale, try again shortly" : `Close ${pct}%`}
             </button>
           </>
         ) : (
           <>
             <div className="field">
-              <div className="field-head"><span>Amount</span><span className="muted">Balance: {fmtNum(fromUnits(usdc.balance, 6), 2)} USDC</span></div>
-              <div className="input-row">
-                <input inputMode="decimal" placeholder="0.00" value={margin} onChange={(e) => setMargin(e.target.value)} />
+              <div className="field-head"><label htmlFor="margin-amount">Amount</label><span className="muted">Balance {fmtNum(fromUnits(usdc.balance, 6), 2)} USDC</span></div>
+              <div className="input">
+                <input id="margin-amount" inputMode="decimal" placeholder="0.00" value={margin} onChange={(e) => setMargin(e.target.value.replace(",", "."))} />
                 <span className="unit">USDC</span>
               </div>
             </div>
-            <button className="btn block primary" disabled={busy || !marginRaw} onClick={addMargin}>
-              {busy ? "Confirming…" : needsApproval ? "Approve USDC" : "Add margin"}
+            <button className="btn primary lg block" disabled={busy || !marginRaw} onClick={addMargin}>
+              {busy ? "Confirming" : needsApproval ? "Approve USDC" : "Add margin"}
             </button>
           </>
         )}

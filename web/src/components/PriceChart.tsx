@@ -26,11 +26,13 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#958D7C", fontFamily: "IBM Plex Mono, ui-monospace, monospace" },
-      grid: { vertLines: { color: "rgba(232,200,120,0.04)" }, horzLines: { color: "rgba(232,200,120,0.04)" } },
-      crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "rgba(232,200,120,0.10)" },
-      timeScale: { borderColor: "rgba(232,200,120,0.10)", timeVisible: true, secondsVisible: false },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#8C877E", fontFamily: "IBM Plex Mono, ui-monospace, monospace", fontSize: 11 },
+      grid: { vertLines: { color: "rgba(255,255,255,0.035)" }, horzLines: { color: "rgba(255,255,255,0.035)" } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "rgba(255,255,255,0.25)", labelBackgroundColor: "#1d1c19" }, horzLine: { color: "rgba(255,255,255,0.25)", labelBackgroundColor: "#1d1c19" } },
+      rightPriceScale: { borderColor: "rgba(255,255,255,0.08)" },
+      timeScale: { borderColor: "rgba(255,255,255,0.08)", timeVisible: true, secondsVisible: false },
+      // Let a vertical swipe on a phone scroll the page instead of getting stuck in the chart.
+      handleScroll: { vertTouchDrag: false },
     });
     series.current = c.addCandlestickSeries({
       upColor: "#2ED3A0", downColor: "#F2556B", borderVisible: false,
@@ -42,6 +44,11 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
 
   useEffect(() => {
     series.current?.applyOptions({ priceFormat: { type: "price", precision: priceDecimals, minMove: 1 / 10 ** priceDecimals } });
+    chart.current?.applyOptions({
+      localization: {
+        priceFormatter: (p: number) => p.toLocaleString("en-US", { minimumFractionDigits: priceDecimals, maximumFractionDigits: priceDecimals }),
+      },
+    });
   }, [priceDecimals]);
 
   // Load history on symbol / interval change.
@@ -93,10 +100,10 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
     <div className="chart-wrap">
       <div className="chart-toolbar">
         {(Object.keys(INTERVAL_SECONDS) as Interval[]).map((i) => (
-          <button key={i} className={i === interval ? "active" : ""} onClick={() => setInterval_(i)}>{i}</button>
+          <button key={i} className={i === interval ? "on" : ""} aria-pressed={i === interval} onClick={() => setInterval_(i)}>{i}</button>
         ))}
         <span className="chart-note">
-          {status === "error" ? "History unavailable, showing live oracle price" : "History: Hyperliquid · Live: Arete oracle"}
+          {status === "error" ? "Chart history unavailable, showing the live oracle price" : "History from public markets, live price from the Arete oracle"}
         </span>
       </div>
       <div className="chart" ref={el} />
