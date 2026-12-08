@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Menu, X } from "lucide-react";
-import { DOCS_URL, GITHUB_URL, X_URL } from "../config/specs";
+import { GITHUB_URL, X_URL } from "../config/specs";
 import { pathFor } from "../lib/router";
 import { ConnectButton, FaucetButton, NetworkPill } from "./Wallet";
 import { GithubLogo, XLogo } from "./TokenIcon";
@@ -56,7 +56,6 @@ export function Header({ page }: { page: Page }) {
             {NAV.map(({ page: p, label }) => (
               <a key={p} href={pathFor(p)} className={page === p ? "active" : ""} aria-current={page === p ? "page" : undefined}>{label}</a>
             ))}
-            <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
           </nav>
         </div>
         <div className="header-right">
@@ -98,7 +97,6 @@ export function Header({ page }: { page: Page }) {
               </div>
             )}
             <div className="drawer-links">
-              <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
               <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GithubLogo size={14} /> GitHub</a>
               <a href={X_URL} target="_blank" rel="noopener noreferrer"><XLogo size={13} /> Follow on X</a>
             </div>

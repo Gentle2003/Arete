@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBlockNumber, useChainId, useChains } from "wagmi";
-import { DOCS_URL, GITHUB_URL, X_URL } from "../config/specs";
+import { GITHUB_URL, X_URL } from "../config/specs";
 import { useDeployment, useMarkets } from "../hooks/useProtocol";
 import { useLivePrices } from "../lib/livePrices";
 import { pathFor } from "../lib/router";
@@ -25,7 +25,7 @@ export function SiteFooter() {
           ["Markets", pathFor("markets")], ["Dashboard", pathFor("dashboard")], ["Leaderboard", pathFor("leaderboard")],
         ]} />
         <FooterCol title="Resources" links={[
-          ["Docs", DOCS_URL], ["Source code", GITHUB_URL], ...(explorer ? [["Block explorer", explorer] as [string, string]] : []),
+          ["Source code", GITHUB_URL], ...(explorer ? [["Block explorer", explorer] as [string, string]] : []),
         ]} />
         <div className="footer-col">
           <h4>Community</h4>
@@ -97,7 +97,6 @@ export function StatusBar({ practice = false }: { practice?: boolean }) {
       <span>{chain?.name ?? "Unknown network"}</span>
       {dep && block !== undefined && <span className="hide-sm">Block {block.toLocaleString("en-US")}</span>}
       <span className="sb-right">
-        <a className="hide-sm" href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
         <a className="hide-sm" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Arete on X"><XLogo size={11} /></a>
         <span className="num">{now.toISOString().slice(11, 19)} UTC</span>
       </span>
