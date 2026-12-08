@@ -7,11 +7,13 @@ import { fetchCandles, INTERVAL_SECONDS, type Candle, type Interval } from "../l
 
 type Line = { price: number; color: string; title: string };
 
-export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
+export function PriceChart({ symbol, livePrice, lines, priceDecimals, practice = false }: {
   symbol: string;
   livePrice: number;
   lines: Line[];
   priceDecimals: number;
+  /** The live price comes from Hyperliquid rather than the Arete oracle. */
+  practice?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -103,7 +105,9 @@ export function PriceChart({ symbol, livePrice, lines, priceDecimals }: {
           <button key={i} className={i === interval ? "on" : ""} aria-pressed={i === interval} onClick={() => setInterval_(i)}>{i}</button>
         ))}
         <span className="chart-note">
-          {status === "error" ? "Chart history unavailable, showing the live oracle price" : "History from public markets, live price from the Arete oracle"}
+          {practice
+            ? status === "error" ? "Chart history unavailable, showing the live Hyperliquid price" : "History and live price from Hyperliquid"
+            : status === "error" ? "Chart history unavailable, showing the live oracle price" : "History from public markets, live price from the Arete oracle"}
         </span>
       </div>
       <div className="chart" ref={el} />

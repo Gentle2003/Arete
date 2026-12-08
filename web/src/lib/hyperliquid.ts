@@ -19,10 +19,14 @@ async function post<T>(body: unknown): Promise<T> {
 }
 
 export async function fetchCandles(coin: string, interval: Interval, bars = 300): Promise<Candle[]> {
-  const startTime = Date.now() - INTERVAL_SECONDS[interval] * 1000 * bars;
+  return fetchCandleRange(coin, interval, Date.now() - INTERVAL_SECONDS[interval] * 1000 * bars);
+}
+
+/** Candles between two times (ms). Hyperliquid keeps the latest 5000 candles of each interval. */
+export async function fetchCandleRange(coin: string, interval: Interval, startTime: number, endTime?: number): Promise<Candle[]> {
   const raw = await post<{ t: number; o: string; h: string; l: string; c: string }[]>({
     type: "candleSnapshot",
-    req: { coin, interval, startTime },
+    req: { coin, interval, startTime: Math.floor(startTime), ...(endTime ? { endTime: Math.floor(endTime) } : {}) },
   });
   return raw.map((c) => ({ time: Math.floor(c.t / 1000), open: +c.o, high: +c.h, low: +c.l, close: +c.c }));
 }

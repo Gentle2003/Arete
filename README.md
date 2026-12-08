@@ -22,6 +22,12 @@ scripts/     deploy + local dev orchestration
 
 Markets (`script/Deploy.s.sol`): BTC & ETH 100x · SOL, HYPE, BNB, XRP, DOGE 50x · AVAX, LINK, SUI, ADA, LTC 25x.
 
+## Practice mode
+
+Until Arete is deployed on the selected network, the trade screen runs in practice mode. After launch it stays one click away in the order form, and `/practice` opens it directly. It applies `PerpEngine`'s rules in the browser (spread, open and close fees, borrow fee, leverage limits, maintenance margin and liquidation) to live Hyperliquid mid prices: the same `allMids` request the keeper makes, polled every 2 seconds. Each browser gets 10,000 practice USDC, saved in localStorage and resettable. Positions are liquidated as the keeper would liquidate them, including for price drops that happened while the page was closed, which are replayed from Hyperliquid candles. Funding is not simulated, because it depends on every trader's open positions.
+
+The engine is `web/src/lib/practice.ts`, the account, mode and liquidation checks are in `web/src/hooks/usePractice.ts`, and the price feed is `web/src/lib/livePrices.ts`.
+
 ## Run locally (one command)
 
 Requires Foundry, Node 20+ and pnpm.
@@ -40,25 +46,26 @@ Logs are in `.dev-logs/`.
 
 ## Deploy to Elysium testnet (chain 99801)
 
-1. `cp .env.example .env` and set `DEPLOYER_PRIVATE_KEY` (optionally a separate `KEEPER_PRIVATE_KEY` + `KEEPER_ADDRESS`).
-2. Fund the deployer with testnet HYPE (Elysium faucet / bridge from HyperEVM testnet).
+1. Create a new wallet used only for testnet and put its private key in `.env` as `DEPLOYER_PRIVATE_KEY` (run `cp .env.example .env` first if there is no `.env`). The key works with or without the `0x` prefix. Optionally add a second new wallet as `KEEPER_PRIVATE_KEY` for the keeper.
+2. Get testnet HYPE for gas from the [Elysium faucet](https://elysium.kinetiq.xyz/testnet-faucet), or bridge it from HyperEVM testnet with the [Elysium bridge](https://elysium.kinetiq.xyz/testnet-bridge). The deployer needs at least 0.05 HYPE, and the keeper spends about 0.38 HYPE a day (see the notes).
 3. Deploy:
 
 ```bash
 pnpm deploy:testnet
 ```
 
-4. Run the keeper:
+4. Start the keeper right away and keep it running:
 
 ```bash
 pnpm keeper:testnet
 ```
 
-The deploy writes `web/src/config/deployments/99801.json`, which the app picks up automatically. Build with `pnpm --filter web build` and host `web/dist` anywhere static.
+5. Publish: the deploy writes `web/src/config/deployments/99801.json`. Commit it and push to `main`; Vercel rebuilds the site, which then switches from "Trading opens soon" to live trading.
 
 Notes:
-- **Gas:** a full deploy is about 18.6M gas, roughly 0.004 HYPE at 0.2 gwei. The script refuses to run below 0.05 HYPE to leave room for Orbit L1 data fees and keeper transactions.
-- **Preflight:** the script checks the RPC really is chain 99801, the deployer balance, and that it won't overwrite an existing deployment (`FORCE=1` to replace).
+- **Gas:** a full deploy is about 18.6M gas, roughly 0.002 HYPE at the current 0.1 gwei. Elysium currently charges no parent chain data fee. The script still refuses to run below 0.05 HYPE.
+- **Keeper gas:** one price update for all 12 markets is about 131k gas, so the default 3 second interval costs about 0.38 HYPE a day. Set `PRICE_INTERVAL_MS` in `.env` to post less often (10000 costs about 0.11 HYPE a day). The keeper logs its balance and how many days it has left when it starts and then every hour.
+- **Preflight:** the script checks the RPC really is chain 99801, the deployer balance, and that it won't overwrite an existing deployment (`FORCE=1` to replace it with new, empty contracts at new addresses).
 - **Keep the keeper running.** Prices expire after 120 s, so trading and LP actions pause whenever the keeper is down. Run it on an always-on host (pm2, systemd, a container) for anything beyond a demo.
 - The deploy has been rehearsed against a fork of Elysium testnet: all contracts deployed and a 20x BTC long opened successfully.
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBlockNumber, useChainId, useChains } from "wagmi";
 import { DOCS_URL, GITHUB_URL, X_URL } from "../config/specs";
 import { useDeployment, useMarkets } from "../hooks/useProtocol";
+import { useLivePrices } from "../lib/livePrices";
 import { pathFor } from "../lib/router";
 import { Brand } from "./Header";
 import { GithubLogo, XLogo } from "./TokenIcon";
@@ -58,23 +59,30 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
   );
 }
 
-/** Thin status line for app pages: oracle health, network, block and time. */
-export function StatusBar() {
+/**
+ * Thin status line for app pages: oracle health, network, block and time. On the practice trade screen it
+ * reports the Hyperliquid price feed instead.
+ */
+export function StatusBar({ practice = false }: { practice?: boolean }) {
   const dep = useDeployment();
   const chainId = useChainId();
   const chain = useChains().find((c) => c.id === chainId);
   const { data: block } = useBlockNumber({ watch: true, query: { enabled: Boolean(dep) } });
   const { markets } = useMarkets();
+  const feed = useLivePrices(practice);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const newest = markets.reduce((m, x) => Math.max(m, x.updatedAt), 0);
+  const newest = practice ? Math.floor(feed.updatedAt / 1000) : markets.reduce((m, x) => Math.max(m, x.updatedAt), 0);
   const age = newest ? Math.max(0, Math.round(now.getTime() / 1000 - newest)) : undefined;
-  const [state, label] = !dep
-    ? ["warn", "Launching soon"]
+  const [state, label] = practice
+    ? age === undefined ? ["warn", "Practice mode, connecting"]
+      : age > 120 ? ["bad", "Practice mode, prices offline"]
+      : ["ok", "Practice mode"]
+    : !dep ? ["warn", "Launching soon"]
     : age === undefined ? ["warn", "Connecting"]
     : age > 120 ? ["bad", "Prices stale"]
     : ["ok", "Live"];
@@ -83,7 +91,8 @@ export function StatusBar() {
     <div className="status-bar" role="status">
       <span className={`status-dot ${state}`} />
       <span className="sb-strong">{label}</span>
-      {dep && age !== undefined && <span className="hide-sm">Oracle updated {age}s ago</span>}
+      {practice && age !== undefined && <span className="hide-sm">Hyperliquid prices, updated {age}s ago</span>}
+      {!practice && dep && age !== undefined && <span className="hide-sm">Oracle updated {age}s ago</span>}
       <span className="sb-sep" />
       <span>{chain?.name ?? "Unknown network"}</span>
       {dep && block !== undefined && <span className="hide-sm">Block {block.toLocaleString("en-US")}</span>}

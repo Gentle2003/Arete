@@ -37,3 +37,5 @@ export const PROTOCOL = {
 export const DOCS_URL = "https://github.com/Gentle2003/Arete#readme";
 export const GITHUB_URL = "https://github.com/Gentle2003/Arete";
 export const X_URL = "https://x.com/areteonely";
+/** Kinetiq's faucet for testnet HYPE, which pays gas on Elysium testnet. */
+export const GAS_FAUCET_URL = "https://elysium.kinetiq.xyz/testnet-faucet";

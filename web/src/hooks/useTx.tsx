@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { useQueryClient } from "@tanstack/react-query";
 import { useConfig, type Config } from "wagmi";
 import { waitForTransactionReceipt, writeContract } from "wagmi/actions";
-import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
+import { BaseError, ContractFunctionRevertedError, InsufficientFundsError, UserRejectedRequestError } from "viem";
 
 type Toast = { id: number; title: string; body?: string; kind: "pending" | "success" | "error"; hash?: string };
 
@@ -39,6 +39,7 @@ export function useToasts() {
 export function errorMessage(e: unknown): string {
   if (e instanceof BaseError) {
     if (e.walk((x) => x instanceof UserRejectedRequestError)) return "Request rejected in wallet";
+    if (e.walk((x) => x instanceof InsufficientFundsError)) return "Not enough HYPE to pay gas. Get free testnet HYPE from the Elysium faucet.";
     const revert = e.walk((x) => x instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
     if (revert?.data?.errorName) return ERROR_TEXT[revert.data.errorName] ?? revert.data.errorName;
     return e.shortMessage;

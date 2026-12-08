@@ -4,8 +4,9 @@ import { useAccount } from "wagmi";
 import { perpEngineAbi } from "../config/abis";
 import { MARKET_META } from "../config/markets";
 import { PROTOCOL } from "../config/specs";
+import { openPractice, setPracticeMode, usePracticeAccount } from "../hooks/usePractice";
 import { useDeployment, useTokenState, useVaultStats, type Market } from "../hooks/useProtocol";
-import { useTx } from "../hooks/useTx";
+import { useToasts, useTx } from "../hooks/useTx";
 import { fmtNum, fmtPrice, fmtUsd, fromUnits, ratePerSecToPctHour, safeParse, toWadNumber } from "../lib/format";
 import { acceptablePrice, estimateLiqPrice, execPrice, sizeForLeverage } from "../lib/perp";
 import { ActionButton } from "./Wallet";
@@ -22,12 +23,15 @@ function initialOrder() {
   };
 }
 
-export function OrderPanel({ market }: { market: Market | undefined }) {
+/** The order form. In practice mode it trades the practice account instead of sending a transaction. */
+export function OrderPanel({ market, practice = false }: { market: Market | undefined; practice?: boolean }) {
   const dep = useDeployment();
   const { isConnected } = useAccount();
-  const usdc = useTokenState(dep?.usdc, dep?.engine);
+  const usdc = useTokenState(practice ? undefined : dep?.usdc, dep?.engine);
   const vault = useVaultStats();
   const { run, busy } = useTx();
+  const { push } = useToasts();
+  const paper = usePracticeAccount();
 
   const [init] = useState(initialOrder);
   const [isLong, setIsLong] = useState(init.isLong);
@@ -40,7 +44,7 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
-  if (!market || !dep) return <div className="panel order-panel skeleton" />;
+  if (!market || (!practice && !dep)) return <div className="panel order-panel skeleton" />;
 
   const maxLev = market.maxLeverage;
   const lev = Math.min(leverage, maxLev);
@@ -53,30 +57,44 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
     isLong, sizeUsd: size, collateralUsd: coll - openFee, entryPrice: exec,
     mmBps: market.mmBps, closeFeeBps: market.closeFeeBps, spreadBps: market.spreadBps,
   });
-  const balance = fromUnits(usdc.balance, 6);
+  const balance = practice ? paper.balance : fromUnits(usdc.balance, 6);
   const sideOi = isLong ? market.longOi : market.shortOi;
   const pd = MARKET_META[market.symbol]?.priceDecimals;
   const borrowHr = ratePerSecToPctHour(market.borrowRatePerSec);
 
   let error: string | null = null;
   if (!coll) error = "Enter collateral";
-  else if (coll > balance) error = "Not enough USDC";
+  else if (coll > balance) error = practice ? "Not enough practice USDC" : "Not enough USDC";
   else if (coll - openFee < PROTOCOL.minCollateralUsd) error = `Minimum collateral is $${PROTOCOL.minCollateralUsd}`;
+  else if (practice && !market.price) error = "Loading price";
   else if (market.stale) error = "Price is stale, try again shortly";
   else if (!market.enabled) error = "Market is paused";
-  else if (sideOi + size > market.maxOi) error = "Open interest cap reached";
-  else if (size > vault.availableToReserve) error = "Not enough pool liquidity";
+  else if (!practice && sideOi + size > market.maxOi) error = "Open interest cap reached";
+  else if (!practice && size > vault.availableToReserve) error = "Not enough pool liquidity";
 
-  const needsApproval = usdc.allowance !== undefined && usdc.allowance < collRaw;
+  const needsApproval = !practice && usdc.allowance !== undefined && usdc.allowance < collRaw;
+  const title = `${isLong ? "Long" : "Short"} ${market.symbol} ${lev}x`;
+
+  const submitPractice = () => {
+    try {
+      // The same 0.01% shave as onchain, so rounding never trips the leverage check.
+      const t = openPractice(market.symbol, isLong, coll, size * 0.9999, market.price);
+      push({ title, body: `Practice position opened at ${fmtPrice(t.price, pd)}`, kind: "success" });
+      setAmount("");
+    } catch (e) {
+      push({ title, body: (e as Error).message, kind: "error" });
+    }
+  };
 
   const submit = async () => {
+    if (!dep) return;
     if (needsApproval) {
       await run("Approve USDC", { address: dep.usdc, abi: erc20Abi, functionName: "approve", args: [dep.engine, maxUint256] });
       return;
     }
     // Shave 0.01% so onchain rounding never trips the leverage check.
     const sizeWad = toWadNumber(size * 0.9999);
-    const ok = await run(`${isLong ? "Long" : "Short"} ${market.symbol} ${lev}x`, {
+    const ok = await run(title, {
       address: dep.engine,
       abi: perpEngineAbi,
       functionName: "increasePosition",
@@ -98,12 +116,17 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
       <div className="order-type">
         <span className="on">Market</span>
         <span className="muted" title="Limit orders, take profit and stop loss are on the roadmap">Limit <span className="tag">Soon</span></span>
+        {!practice && (
+          <button className="order-mode" onClick={() => setPracticeMode(true)} title="Trade practice funds at live prices, with nothing onchain">
+            Practice
+          </button>
+        )}
       </div>
 
       <div className="field">
         <div className="field-head">
           <label htmlFor="order-collateral">Collateral</label>
-          {isConnected && <button className="link" onClick={() => setPart(1)}>Balance {fmtNum(balance, 2)} USDC</button>}
+          {(practice || isConnected) && <button className="link" onClick={() => setPart(1)}>Balance {fmtNum(balance, 2)} USDC</button>}
         </div>
         <div className="input">
           <input id="order-collateral" inputMode="decimal" placeholder="0.00" value={amount}
@@ -143,24 +166,35 @@ export function OrderPanel({ market }: { market: Market | undefined }) {
         <Row k={`Open fee (${market.openFeeBps / 100}%)`} v={size ? fmtUsd(openFee) : "·"} />
         <Row k="Spread" v={`${market.spreadBps / 100}%`} />
         <Row k="Borrow fee" v={`${fmtNum(borrowHr, 4)}% per hour`} />
-        <div className="row">
-          <dt>Slippage</dt>
-          <dd className="slip">
-            {[10, 30, 100].map((b) => (
-              <button key={b} className={b === slippageBps ? "on" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
-            ))}
-          </dd>
-        </div>
+        {!practice && (
+          <div className="row">
+            <dt>Slippage</dt>
+            <dd className="slip">
+              {[10, 30, 100].map((b) => (
+                <button key={b} className={b === slippageBps ? "on" : ""} onClick={() => setSlippageBps(b)}>{b / 100}%</button>
+              ))}
+            </dd>
+          </div>
+        )}
       </dl>
 
-      <ActionButton
-        kind={needsApproval ? "primary" : isLong ? "long" : "short"}
-        disabled={busy || (!needsApproval && !!error) || (needsApproval && !coll)}
-        onClick={submit}
-        label={busy ? "Confirming" : needsApproval ? "Approve USDC" : error ?? `${isLong ? "Long" : "Short"} ${market.symbol} at ${lev}x`}
-      />
+      {practice ? (
+        <button className={`btn ${isLong ? "long" : "short"} lg block`} disabled={!!error} onClick={submitPractice}>
+          {error ?? `${isLong ? "Long" : "Short"} ${market.symbol} at ${lev}x`}
+        </button>
+      ) : (
+        <ActionButton
+          kind={needsApproval ? "primary" : isLong ? "long" : "short"}
+          disabled={busy || (!needsApproval && !!error) || (needsApproval && !coll)}
+          onClick={submit}
+          label={busy ? "Confirming" : needsApproval ? "Approve USDC" : error ?? `${isLong ? "Long" : "Short"} ${market.symbol} at ${lev}x`}
+        />
+      )}
       <p className="fine">
-        Fills against the Arete pool at the oracle price. Maintenance margin is {market.mmBps / 100}% of the position size.
+        {practice
+          ? "Practice fill at the live Hyperliquid price plus the market spread, with the same fees and liquidation rules as onchain."
+          : "Fills against the Arete pool at the oracle price."}{" "}
+        Maintenance margin is {market.mmBps / 100}% of the position size.
       </p>
     </div>
   );

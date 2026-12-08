@@ -4,7 +4,7 @@ import type { Page } from "../components/Header";
 export const PAGES: Page[] = ["home", "trade", "markets", "swap", "earn", "dashboard", "leaderboard"];
 
 /** Paths people may guess or remember, mapped to the real page. */
-const ALIASES: Record<string, Page> = { spot: "swap", pool: "earn", liquidity: "earn", stats: "dashboard" };
+const ALIASES: Record<string, Page> = { spot: "swap", pool: "earn", liquidity: "earn", stats: "dashboard", practice: "trade" };
 
 export type Route = { page: Page; symbol: string };
 

@@ -501,6 +501,30 @@ a.mkt:hover b { color: var(--gold-hi); }
 .order-type { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; }
 .order-type .on { padding-bottom: 4px; border-bottom: 2px solid var(--gold); color: var(--text); }
 .order-type .muted { display: inline-flex; align-items: center; padding-bottom: 6px; }
+.order-type .order-mode {
+  margin-left: auto; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-2);
+  font-size: 12px; font-weight: 500; color: var(--text-2); transition: color 0.15s, border-color 0.15s;
+}
+.order-type .order-mode:hover { color: var(--gold-hi); border-color: var(--gold-line); }
+
+/* Practice mode: a banner across the top of the trade screen says what it is and holds the account. */
+.trade-grid.practice {
+  grid-template-rows: auto auto minmax(0, 1fr) minmax(200px, 32%);
+  grid-template-areas: "banner banner" "bar order" "chart order" "positions order";
+}
+.practice-banner {
+  grid-area: banner; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; min-width: 0;
+  padding: 8px 8px 8px 16px; border: 1px solid var(--gold-line); border-radius: var(--r-lg);
+  background: linear-gradient(90deg, rgba(216, 180, 92, 0.13), rgba(216, 180, 92, 0.04) 55%, var(--bg-1));
+}
+.pb-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-width: 0; font-size: 13px; }
+.pb-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gold-hi); white-space: nowrap; }
+.pb-text { color: var(--text-2); }
+.pb-stats { display: flex; gap: 24px; margin-left: auto; }
+.pb-stats dt { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pb-stats dd { font: 500 13px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pb-actions { display: flex; align-items: center; gap: 8px; }
+.status-dot.gold { background: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
 
 .positions { grid-area: positions; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .positions > .table-wrap, .positions > .empty { flex: 1; overflow: auto; }
@@ -865,6 +889,11 @@ tr.me td { background: var(--gold-soft) !important; }
     grid-template-areas: "bar" "chart" "order" "positions";
     height: auto; min-height: 0;
   }
+  .trade-grid.practice {
+    grid-template-rows: auto auto 440px auto minmax(240px, auto);
+    grid-template-areas: "banner" "bar" "chart" "order" "positions";
+  }
+  .pb-stats { margin-left: 0; }
   .order-panel { overflow: visible; }
 }
 
@@ -915,6 +944,9 @@ tr.me td { background: var(--gold-soft) !important; }
   .toolbar .search { width: 100%; }
   .market-menu { width: calc(100vw - 32px); }
   .trade-grid { grid-template-rows: auto 360px auto minmax(240px, auto); }
+  .trade-grid.practice { grid-template-rows: auto auto 360px auto minmax(240px, auto); }
+  .practice-banner { padding: 10px 12px; }
+  .pb-stats { gap: 16px; }
   .market-bar { padding-right: 10px; gap: 12px; }
   .chart-toolbar { flex-wrap: wrap; }
   .chart-note { flex-basis: 100%; margin-left: 0; padding: 4px 9px 2px; white-space: normal; }

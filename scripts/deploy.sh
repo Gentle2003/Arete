@@ -14,6 +14,10 @@ else
   for v in KEEPER_ADDRESS KEEPER_PRIVATE_KEY VAULT_SEED_USDC POOL_SEED_USD; do
     [[ -z "${!v:-}" ]] && unset "$v"
   done
+  # Wallets export keys with or without the 0x prefix; forge and cast need it.
+  for v in DEPLOYER_PRIVATE_KEY KEEPER_PRIVATE_KEY; do
+    if [[ -n "${!v:-}" && "${!v}" != 0x* ]]; then export "$v=0x${!v}"; fi
+  done
   if [[ -z "${DEPLOYER_PRIVATE_KEY:-}" ]]; then
     echo "✗ DEPLOYER_PRIVATE_KEY is not set. Add it to .env (see .env.example)." >&2
     exit 1
@@ -53,3 +57,10 @@ fi
 forge build --silent
 forge script script/Deploy.s.sol:Deploy --rpc-url "$RPC" --broadcast --slow
 node ../scripts/export-abis.mjs
+
+if [[ "$NETWORK" != "local" ]]; then
+  echo
+  echo "✓ Arete is deployed on chain $CHAIN_ID. Next:"
+  echo "  1. Start the keeper now and keep it running: pnpm keeper:testnet"
+  echo "  2. Publish the site: commit web/src/config/deployments/$CHAIN_ID.json and push it to main."
+fi

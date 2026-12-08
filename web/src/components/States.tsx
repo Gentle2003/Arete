@@ -21,11 +21,11 @@ export function ComingSoon({ page }: { page: Page }) {
       <span className="badge"><span className="status-dot warn" /> Launching on {chain?.name ?? "Elysium"}</span>
       <h1>{OPENING[page] ?? "Opening soon"}</h1>
       <p>
-        Arete is being deployed to Elysium testnet. Until it goes live you can browse the markets and their prices,
-        and the launch will be announced on X.
+        Arete is being deployed to Elysium testnet. Until it goes live you can practice trading every market with
+        simulated funds at live prices, and the launch will be announced on X.
       </p>
       <div className="state-actions">
-        <a className="btn primary" href="/markets">Browse markets</a>
+        <a className="btn primary" href="/trade">Practice trading</a>
         <a className="btn secondary" href={X_URL} target="_blank" rel="noopener noreferrer"><XLogo size={13} /> Follow on X</a>
       </div>
       {import.meta.env.DEV && (

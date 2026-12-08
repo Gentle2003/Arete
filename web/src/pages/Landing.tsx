@@ -5,11 +5,12 @@ import {
 } from "lucide-react";
 import { useChainId, useChains } from "wagmi";
 import { MARKET_META } from "../config/markets";
-import { DOCS_URL, GITHUB_URL, MARKET_SPECS, PROTOCOL, X_URL } from "../config/specs";
+import { DOCS_URL, GAS_FAUCET_URL, GITHUB_URL, MARKET_SPECS, PROTOCOL, X_URL } from "../config/specs";
 import { summarize, useTradeHistory } from "../hooks/useHistory";
 import { useMarketRows, type MarketRow } from "../hooks/useMarketRows";
 import { useDeployment, useMarkets, useVaultStats } from "../hooks/useProtocol";
 import { fmtCompactUsd, fmtNum, fmtPct, fmtPrice, fmtUsd } from "../lib/format";
+import { START_BALANCE } from "../lib/practice";
 import { GithubLogo, TokenIcon, XLogo } from "../components/TokenIcon";
 import { Sparkline } from "../components/Sparkline";
 import { Hero3D } from "../components/landing/Hero3D";
@@ -41,8 +42,10 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
     body: "Swap USDC for WBTC, WETH, WSOL and WHYPE in onchain pools. Pairs without a direct pool route through USDC." },
 ];
 
-const STEPS: [string, string][] = [
-  ["Connect a wallet", "Use MetaMask, Rabby or any EVM wallet. While Arete is on testnet, the faucet gives you test USDC to trade with."],
+const FAUCET_LINK = <a className="link" href={GAS_FAUCET_URL} target="_blank" rel="noopener noreferrer">Elysium faucet</a>;
+
+const STEPS: [string, ReactNode][] = [
+  ["Connect a wallet", <>Use MetaMask, Rabby or any EVM wallet. On testnet, get free HYPE for gas from the {FAUCET_LINK}, then press Get test tokens for test USDC.</>],
   ["Choose a market and size", `Go long or short on one of ${MARKET_COUNT} markets, set your collateral and leverage, and check the liquidation price before you confirm.`],
   ["Fill at the oracle price", "Your order fills against the USDC pool at the onchain oracle price plus a small fixed spread, in a single transaction."],
   ["Close when you choose", "Close all or part of a position at any time. Your collateral and any profit are paid straight back to your wallet."],
@@ -117,7 +120,7 @@ export function Landing() {
               USDC pool takes the other side of every position.
             </p>
             <div className="actions">
-              <a className="btn primary lg" href="/trade">Start trading</a>
+              <a className="btn primary lg" href="/trade">{live ? "Start trading" : "Practice trading"}</a>
               <a className="btn secondary lg" href="/earn">Provide liquidity</a>
             </div>
           </div>
@@ -255,13 +258,11 @@ export function Landing() {
           <h2>{live ? "Start trading on Elysium" : "Arete is coming to Elysium"}</h2>
           <p>
             {live
-              ? "Connect a wallet, claim test USDC from the faucet and open your first position."
-              : "Browse the markets today and follow Arete on X to hear the moment trading opens."}
+              ? "Connect a wallet, get free testnet HYPE for gas and test USDC, then open your first position."
+              : "Practice every market today with simulated funds at live prices, and follow Arete on X to hear the moment onchain trading opens."}
           </p>
           <div className="actions center">
-            {live
-              ? <a className="btn primary lg" href="/trade">Start trading</a>
-              : <a className="btn primary lg" href="/markets">Browse markets</a>}
+            <a className="btn primary lg" href="/trade">{live ? "Start trading" : "Practice trading"}</a>
             <a className="btn secondary lg" href={X_URL} target="_blank" rel="noopener noreferrer"><XLogo size={14} /> Follow on X</a>
           </div>
         </div>
@@ -341,7 +342,7 @@ function MarketsPreview({ rows }: { rows: MarketRow[] }) {
 
 function Faq({ live }: { live: boolean }) {
   const [open, setOpen] = useState<number | null>(0);
-  const items: [string, string][] = [
+  const items: [string, ReactNode][] = [
     ["Who is on the other side of my trade?",
       "The Arete liquidity pool. Liquidity providers deposit USDC into one shared pool, and that pool takes the opposite side of every position. When traders lose, the pool keeps the difference. When traders win, the pool pays them."],
     ["How is the price set?",
@@ -354,8 +355,10 @@ function Faq({ live }: { live: boolean }) {
       `Every open, close and borrow fee and the net funding go to the pool, together with trader losses and the collateral left in liquidated positions after a $${PROTOCOL.liquidationRewardUsd} reward to the liquidator. The pool also pays trader profits, so returns depend on how traders perform and are not guaranteed.`],
     ["Is Arete live?",
       live
-        ? "Yes, on Elysium testnet. Testnet tokens have no value, so you can try every feature without risking real money. Use the faucet in the app to get test USDC, WBTC, WETH, WSOL and WHYPE."
-        : "Arete is preparing to launch on Elysium testnet. Testnet tokens have no value, so anyone will be able to try every feature without risking real money. Follow Arete on X for the launch."],
+        ? <>Yes, on Elysium testnet. Testnet tokens have no value, so you can try every feature without risking real money. Get free testnet HYPE for gas from the {FAUCET_LINK}, then press Get test tokens in the app for test USDC, WBTC, WETH, WSOL and WHYPE.</>
+        : "Arete is preparing to launch on Elysium testnet. Testnet tokens have no value, so anyone will be able to try every feature without risking real money. Until then, practice mode lets you trade every market with simulated funds at live prices. Follow Arete on X for the launch."],
+    ["What is practice mode?",
+      <>A way to try Arete without a wallet. It applies the contracts' spread, fees, leverage limits and liquidation rules to live Hyperliquid prices, with {fmtNum(START_BALANCE, 0)} practice USDC you can reset at any time. Nothing is onchain, the practice account is saved in your browser only, and funding is left out because it depends on every trader's positions. <a className="link" href="/practice">Open practice mode</a></>],
     ["What are the risks?",
       "Leverage magnifies losses, and a position that falls below its maintenance margin is liquidated and loses its collateral. Liquidity providers lose money when traders are profitable. The contracts are testnet software and have not been audited."],
   ];

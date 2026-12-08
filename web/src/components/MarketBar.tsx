@@ -7,10 +7,12 @@ import { fmtCompactUsd, fmtPct, fmtPrice, ratePerSecToPctHour } from "../lib/for
 import { useClickAway } from "./Wallet";
 import { TokenIcon } from "./TokenIcon";
 
-export function MarketBar({ markets, selected, onSelect }: {
+export function MarketBar({ markets, selected, onSelect, practice = false }: {
   markets: Market[];
   selected: Market | undefined;
   onSelect: (symbol: string) => void;
+  /** Practice markets are priced by Hyperliquid and have no open interest or funding. */
+  practice?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -67,12 +69,18 @@ export function MarketBar({ markets, selected, onSelect }: {
       <div className="mb-stats">
       <div className="mb-price">
         <div className={`big num ${ch >= 0 ? "pos" : "neg"}`}>{fmtPrice(selected.price, meta?.priceDecimals)}</div>
-        <div className="muted small">{selected.stale ? <span className="neg">Oracle price is stale</span> : "Oracle price"}</div>
+        <div className="muted small">
+          {practice
+            ? !selected.price ? "Loading price" : selected.stale ? <span className="neg">Price feed is offline</span> : "Hyperliquid price"
+            : selected.stale ? <span className="neg">Oracle price is stale</span> : "Oracle price"}
+        </div>
       </div>
       <Stat label="24h change" value={Number.isNaN(ch) ? "·" : fmtPct(ch)} cls={ch >= 0 ? "pos" : "neg"} />
       <Stat label="24h volume, reference" value={day?.[selected.symbol] ? fmtCompactUsd(day[selected.symbol].dayNtlVlm) : "·"} title="Traded on public markets, not on Arete" />
-      <Stat label="Open interest, long / short" value={`${fmtCompactUsd(selected.longOi)} / ${fmtCompactUsd(selected.shortOi)}`} />
-      <Stat label="Funding per hour" value={fmtPct(fundingHr, 4)} cls={fundingHr > 0 ? "neg" : fundingHr < 0 ? "pos" : ""} title="Positive means longs pay shorts" />
+      {!practice && <Stat label="Open interest, long / short" value={`${fmtCompactUsd(selected.longOi)} / ${fmtCompactUsd(selected.shortOi)}`} />}
+      {practice
+        ? <Stat label="Funding per hour" value="Not simulated" cls="muted" title="Funding depends on every trader's open positions, so practice mode leaves it out" />
+        : <Stat label="Funding per hour" value={fmtPct(fundingHr, 4)} cls={fundingHr > 0 ? "neg" : fundingHr < 0 ? "pos" : ""} title="Positive means longs pay shorts" />}
       <Stat label="Borrow per hour" value={fmtPct(borrowHr, 4, false)} />
       </div>
     </div>

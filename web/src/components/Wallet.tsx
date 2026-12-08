@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { parseEther } from "viem";
-import { useAccount, useChainId, useConnect, useDisconnect, useSwitchChain } from "wagmi";
+import { useAccount, useBalance, useChainId, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { ChevronDown, Copy, LogOut, Wallet as WalletIcon, X } from "lucide-react";
 import { testTokenAbi } from "../config/abis";
 import { localChain } from "../config/chains";
+import { GAS_FAUCET_URL } from "../config/specs";
 import { useDeployment, useNetworkStatus } from "../hooks/useProtocol";
 import { useToasts, useTx } from "../hooks/useTx";
 import { shortAddr } from "../lib/format";
@@ -135,16 +136,30 @@ export function NetworkPill() {
   );
 }
 
+/** Enough HYPE for a handful of transactions at Elysium testnet gas prices. */
+const MIN_GAS = parseEther("0.0001");
+
 export function FaucetButton() {
   const dep = useDeployment();
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
+  const onLocal = chainId === localChain.id;
+  const { data: gas } = useBalance({ address, query: { enabled: Boolean(dep && address) && !onLocal, refetchInterval: 15_000 } });
   const { run, busy } = useTx();
   const { push } = useToasts();
   if (!dep || !isConnected) return null;
 
+  // Every transaction, the token faucet included, needs HYPE for gas, so a wallet without any goes to Kinetiq's faucet first.
+  if (!onLocal && gas && gas.value < MIN_GAS) {
+    return (
+      <a className="btn secondary sm" href={GAS_FAUCET_URL} target="_blank" rel="noopener noreferrer" title="Free testnet HYPE from Kinetiq, used to pay gas on Elysium">
+        Get HYPE for gas
+      </a>
+    );
+  }
+
   const claim = async () => {
-    if (chainId === localChain.id && address) {
+    if (onLocal && address) {
       // Local chain: top up gas directly via anvil.
       await fetch(localChain.rpcUrls.default.http[0], {
         method: "POST",
